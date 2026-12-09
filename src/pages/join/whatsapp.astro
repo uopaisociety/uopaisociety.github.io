@@ -15,12 +15,13 @@ import '../../style.css';
 <body>
   <main>
     <img src="/brand/logo-lockup-uop.svg" width="192" height="58" alt="AI Society, University of Portsmouth"/>
-    <section id="progress" aria-live="polite" aria-atomic="true">
+    <section id="progress" aria-live="polite" aria-atomic="false">
       <span id="spinner" aria-hidden="true"></span>
       <h1 id="join-status">We love bots.<br/>Just not in the group chat.</h1>
       <p id="detail">One quick check, then we’ll open WhatsApp.</p>
     </section>
     <div id="verify"></div>
+    <button type="button" id="use-email" aria-controls="email-form" hidden>Use university email instead</button>
     <a id="open-app" class="primary" rel="noreferrer" hidden>Open WhatsApp ↗</a>
     <form id="email-form" hidden>
       <label for="uni-email">University email</label>
@@ -49,6 +50,7 @@ import '../../style.css';
   #join-status { min-height:0; margin:0; font-size:clamp(1.625rem,5vw,2.5rem); line-height:1.15; font-weight:700; text-wrap:balance; }
   p { margin:12px auto 0; font-size:1rem; max-width:32ch; text-wrap:balance; }
   #progress:has(#spinner:not([hidden])) #detail { min-height: 3lh; }
+  #use-email { min-height:44px; margin-top:8px; text-decoration:underline; font-weight:600; }
   #verify { width:100%; }
   #verify:empty { display:none; }
   #verify:not(:empty), .primary, #help { margin:24px 0 0; }

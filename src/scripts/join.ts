@@ -89,10 +89,37 @@ const errors = {
     offline: ['Invite unavailable', 'Try again in a few minutes.'],
     verify: ['Let’s try that again', 'Try again or get a link by university email.'],
 };
-let phase: 'checking' | 'submitting' | 'ready' | 'failed' = 'checking';
+let phase: 'checking' | 'submitting' | 'ready' | 'email' | 'failed' = 'checking';
 let widgetId: string;
 let retried = false;
 let timer = window.setTimeout(() => fail('verify'), 90000);
+const emailOption = document.querySelector<HTMLButtonElement>('#use-email')!;
+const started = performance.now();
+let emailTimer: number;
+function hideEmailOption() {
+    clearTimeout(emailTimer);
+    emailOption.hidden = true;
+}
+function offerEmail() {
+    if (phase !== 'checking') return;
+    emailOption.hidden = false;
+    if (!spinner.hidden) detail.textContent = 'You can keep waiting or use your university email.';
+}
+emailOption.onclick = () => {
+    if (phase !== 'checking') return;
+    phase = 'email';
+    clearTimeout(timer);
+    stopProgress();
+    hideEmailOption();
+    widget.hidden = true;
+    spinner.hidden = true;
+    statusText.textContent = 'Get your invite by email';
+    detail.textContent = 'Use your @myport.ac.uk or @port.ac.uk address.';
+    form.hidden = false;
+    retry.hidden = false;
+    retry.textContent = 'Go back to the check';
+    input.focus();
+};
 let progressTimers: number[] = [];
 function stopProgress() {
     for (const id of progressTimers) clearTimeout(id);
@@ -101,18 +128,23 @@ function stopProgress() {
 function startProgress() {
     stopProgress();
     const updates = [
-        [5000, 'Still checking… Thanks for hanging on.'],
-        [15000, 'This is taking a bit longer than usual. Keep this tab open.'],
-        [40000, 'If this times out, you can get an invite by university email.'],
+        [8000, 'Still checking… Thanks for bearing with us.'],
+        [20000, 'This is taking a little longer than usual. Keep this tab open.'],
     ] as const;
+    // Count the whole wait, including any automatic retry.
+    const elapsed = performance.now() - started;
+    if (elapsed >= 30000) return offerEmail();
+    emailTimer = window.setTimeout(offerEmail, 30000 - elapsed);
     for (const [delay, message] of updates) {
+        if (delay <= elapsed) continue;
         progressTimers.push(window.setTimeout(() => {
             if (phase === 'checking' && !spinner.hidden) detail.textContent = message;
-        }, delay));
+        }, delay - elapsed));
     }
 }
 function fail(reason: keyof typeof errors) {
-    if (phase === 'ready') return;
+    if (phase !== 'checking' && phase !== 'submitting') return;
+    hideEmailOption();
     stopProgress();
     phase = 'failed';
     form.hidden = reason !== 'verify';
@@ -127,6 +159,7 @@ retry.onclick = () => location.reload();
 async function verified(token: string) {
     if (phase !== 'checking') return;
     stopProgress();
+    hideEmailOption();
     phase = 'submitting';
     spinner.hidden = false;
     clearTimeout(timer);
@@ -198,6 +231,7 @@ const script = document.createElement('script');
 script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 script.onerror = () => fail('verify');
 script.onload = () => {
+    if (phase !== 'checking') return;
     try {
         widgetId = (window as any).turnstile.render('#verify', {
             sitekey: '0x4AAAAAAGmzQBQbeuoRDJHV',
@@ -213,8 +247,8 @@ script.onload = () => {
                 statusText.textContent = 'One quick check before you join';
                 detail.textContent = 'Complete the step below to open WhatsApp.';
             },
-            'error-callback': () => fail('verify'),
-            'timeout-callback': () => fail('verify'),
+            'error-callback': () => { if (phase === 'checking') fail('verify'); },
+            'timeout-callback': () => { if (phase === 'checking') fail('verify'); },
             'expired-callback': () => {
                 if (phase === 'checking') fail('verify');
             },
