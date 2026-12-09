@@ -161,8 +161,17 @@ p {
 .primary:focus-visible {
     outline-color: var(--cream);
 }
-.home .primary {
-    width: fit-content;
+.join-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 5px;
+}
+.join-link:hover {
+    text-decoration-thickness: 2px;
 }
 .shell footer {
     justify-content: center;
@@ -213,19 +222,6 @@ button:disabled {
     }
     .intro {
         order: 1;
-    }
-    .home .primary::selection {
-        background-color: var(--cream);
-        color: var(--navy);
-    }
-    .home .primary {
-        min-height: 44px;
-        padding: 0;
-        background: transparent;
-        color: var(--cream);
-        text-decoration: underline;
-        text-decoration-thickness: 1.5px;
-        text-underline-offset: 5px;
     }
     h1,
     .home h1 {

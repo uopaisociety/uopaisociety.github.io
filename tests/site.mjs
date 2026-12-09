@@ -172,16 +172,19 @@ try {
             ).toBeLessThanOrEqual(width);
             if (path === '/') {
                 await checkSelection(page, 'h1 em');
-                await checkSelection(page, '.home .primary', width > 760);
+                await checkSelection(page, '.join-link');
                 const network = await page.locator('.network').boundingBox();
                 const title = await page.locator('h1 em').boundingBox();
                 expect(network.x >= title.x + title.width || network.y >= title.y + title.height).toBe(true);
-                const join = await page.locator('.home .primary').boundingBox();
+                const link = page.locator('.join-link');
+                const join = await link.boundingBox();
+                expect(join.height).toBeGreaterThanOrEqual(44);
+                await expect(link).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+                await expect(link).toHaveCSS('text-decoration-line', 'underline');
                 await expect(page.locator('header .events')).toHaveText('Events ↗');
-                await expect(page.locator('.home .primary')).toHaveText('Join for free on UPSU');
+                await expect(page.locator('.join-link')).toHaveText('Join for free on UPSU');
                 if (width < 760) {
                     expect(join.y + join.height).toBeLessThan(network.y);
-                    expect(join.height).toBeGreaterThanOrEqual(44);
                     expect(join.width).toBeLessThan(width * 0.6);
                     expect(Math.abs(join.x - title.x)).toBeLessThan(2);
                 }
