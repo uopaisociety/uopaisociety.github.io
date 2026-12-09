@@ -154,7 +154,15 @@ try {
                 await expect(page.locator('main a')).toHaveCount(1);
                 await expect(page.getByRole('link', { name: 'Join for free on UPSU' })).toHaveAttribute('href', upsu);
                 await expect(page.locator('a[href*="join/"], a[href*="partnerships"], a[href*="whatsapp"]')).toHaveCount(0);
-                await expect(page.locator('footer a[aria-label] svg')).toHaveCount(3);
+                await expect(page.locator('header .events')).toHaveAttribute('href', 'https://luma.com/uopaisociety');
+                await expect(page.locator('footer a[aria-label] svg')).toHaveCount(5);
+                expect(await page.locator('footer a').evaluateAll(links => links.map(a => a.href))).toEqual([
+                    'mailto:aisociety@upsu.net',
+                    'https://instagram.com/uopaisociety',
+                    'https://x.com/uopaisociety',
+                    'https://www.linkedin.com/company/aisocietyuop',
+                    'https://github.com/uopaisociety',
+                ]);
                 for (const [path, target] of [['/join/', upsu], ['/partnerships/', '/']]) {
                     const response = await page.request.get(base + path);
                     expect(response.status()).toBe(200);

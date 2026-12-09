@@ -50,6 +50,13 @@ footer {
     position: relative;
 }
 
+.events {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    gap: 6px;
+    font-weight: 500;
+}
 .signature img {
     width: clamp(184px, 18vw, 264px);
     height: auto;
@@ -147,7 +154,7 @@ p {
 }
 .shell footer {
     justify-content: center;
-    gap: 10px;
+    gap: clamp(4px, 2vw, 10px);
     padding: 16px 0 24px;
 }
 footer a {
