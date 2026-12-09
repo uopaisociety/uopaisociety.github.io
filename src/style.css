@@ -1,0 +1,309 @@
+* {
+    box-sizing: border-box;
+}
+:root {
+    --deep: #06283f;
+    --navy: #073b5c;
+    --cream: #f7f5f0;
+    --slate: #668998;
+    color-scheme: dark;
+    color: var(--cream);
+    background: var(--deep);
+    font-family: Inter, system-ui, sans-serif;
+}
+body {
+    margin: 0;
+    position: relative;
+    isolation: isolate;
+}
+body:before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+        linear-gradient(100deg, rgba(6, 40, 63, 0.84), rgba(6, 40, 63, 0.5) 48%, transparent 90%),
+        url('/brand/marine.svg') center/cover;
+    pointer-events: none;
+}
+.shell {
+    max-width: 1760px;
+    margin: auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 100svh;
+    padding: 0 clamp(24px, 6.25vw, 112px);
+    overflow: hidden;
+}
+header,
+nav,
+footer,
+footer div,
+.actions,
+main,
+.primary {
+    display: flex;
+    align-items: center;
+}
+header,
+footer {
+    justify-content: space-between;
+    gap: 24px;
+    padding: 32px 0;
+    position: relative;
+}
+nav,
+footer div,
+.actions {
+    gap: 32px;
+}
+.signature img {
+    width: clamp(184px, 18vw, 264px);
+    height: auto;
+    display: block;
+}
+a,
+button {
+    font: inherit;
+    color: inherit;
+    text-underline-offset: 0.28em;
+    cursor: pointer;
+}
+button {
+    padding: 0;
+    border: 0;
+    background: none;
+}
+a {
+    text-decoration: none;
+}
+a:hover,
+button:hover,
+.alternatives a,
+dialog a,
+#status a {
+    text-decoration: underline;
+}
+:focus-visible {
+    outline: 3px solid currentColor;
+    outline-offset: 6px;
+}
+nav {
+    font-weight: 500;
+    font-size: 16px;
+}
+main {
+    flex: 1;
+    position: relative;
+    padding: clamp(72px, 11vh, 152px) 0;
+}
+.field {
+    position: absolute;
+    right: calc(-1 * clamp(24px, 6.25vw, 112px));
+    width: 60%;
+    aspect-ratio: 8/7;
+    pointer-events: none;
+    max-height: 120%;
+}
+canvas {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+}
+.intro {
+    position: relative;
+}
+.eyebrow {
+    font:
+        500 14px/1.5 'JetBrains Mono',
+        monospace;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+h1,
+h2 {
+    font-family: 'Inter Tight', Inter, sans-serif;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+}
+h1 {
+    font-size: clamp(58px, 7.4vw, 128px);
+    line-height: 0.96;
+    margin: 24px 0;
+}
+.home h1 {
+    font-size: clamp(52px, 6.55vw, 114px);
+}
+p {
+    font-size: clamp(17px, 1.4vw, 22px);
+    line-height: 1.55;
+    max-width: min(44vw, 25em);
+    margin: 0 0 32px;
+    text-wrap: pretty;
+}
+.actions {
+    flex-wrap: wrap;
+}
+.primary {
+    gap: 24px;
+    justify-content: space-between;
+    background: var(--cream);
+    color: var(--navy);
+    border-radius: 8px;
+    font-weight: 600;
+    padding: 16px 24px;
+    min-height: 56px;
+    transition: transform 0.18s;
+}
+.primary:hover {
+    transform: translateY(-2px);
+    text-decoration: none;
+}
+.primary:focus-visible {
+    outline-color: var(--cream);
+}
+.primary span {
+    font-size: 1.4em;
+    line-height: 1;
+}
+.plain {
+    font-weight: 500;
+    border-bottom: 1.5px solid;
+    padding: 6px 0;
+}
+.plain:hover {
+    text-decoration: none;
+    border-color: transparent;
+}
+footer {
+    border-top: 1.5px solid #f7f5f066;
+    font-size: 14px;
+}
+footer > a,
+.alternatives,
+#status {
+    font-size: 14px;
+}
+.alternatives,
+#status:not(:empty) {
+    margin-top: 16px;
+    line-height: 1.6;
+}
+#verify:not(:empty) {
+    max-width: 325px;
+    margin-bottom: 8px;
+}
+button:disabled {
+    opacity: 0.7;
+    cursor: wait;
+}
+dialog {
+    width: min(92vw, 480px);
+    padding: 32px;
+    background: var(--deep);
+    color: var(--cream);
+    border: 1.5px solid var(--slate);
+    border-radius: 16px;
+}
+dialog::backdrop {
+    background: #06283fc9;
+}
+dialog h2 {
+    margin: 0 0 16px;
+    font-size: 32px;
+}
+dialog p {
+    font-size: 16px;
+    max-width: none;
+    margin-bottom: 16px;
+}
+dialog button {
+    margin-top: 24px;
+}
+@media (max-width: 760px) {
+    .shell {
+        padding: 0 24px;
+    }
+    header {
+        padding: 24px 0;
+        gap: 12px;
+    }
+    .signature img {
+        width: clamp(128px, 38vw, 208px);
+    }
+    nav {
+        gap: 16px;
+        font-size: 14px;
+    }
+    main {
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: center;
+        padding: 40px 0 32px;
+    }
+    .field {
+        width: calc(100% + 48px);
+        right: auto;
+        position: relative;
+        height: clamp(136px, 23svh, 240px);
+        margin: 0 -24px 12px;
+        order: 2;
+        transform: translateY(20px);
+    }
+    .intro {
+        order: 1;
+    }
+    .eyebrow {
+        font-size: 12px;
+    }
+    h1,
+    .home h1 {
+        margin: 16px 0 24px;
+        font-size: clamp(40px, 12.2vw, 82px);
+    }
+    h1 {
+        font-size: clamp(46px, 14.3vw, 88px);
+    }
+    p {
+        max-width: 32em;
+        font-size: 16px;
+        margin-bottom: 24px;
+    }
+    .actions {
+        gap: 16px 24px;
+        font-size: 15px;
+    }
+    .primary {
+        padding: 16px;
+        gap: 16px;
+    }
+    footer {
+        padding: 24px 0;
+        gap: 16px;
+        flex-wrap: wrap;
+    }
+    footer div {
+        gap: 24px;
+    }
+}
+@media (max-width: 385px) {
+    header {
+        flex-wrap: wrap;
+    }
+    nav {
+        font-size: 12px;
+        gap: 12px;
+    }
+    .actions {
+        font-size: 14px;
+        gap: 16px;
+    }
+    .primary {
+        gap: 8px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .primary:hover {
+        transform: none;
+    }
+}

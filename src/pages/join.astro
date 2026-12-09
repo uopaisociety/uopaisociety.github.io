@@ -1,0 +1,32 @@
+---
+import Society from '../layouts/Society.astro';
+const enabled = import.meta.env.PUBLIC_WHATSAPP_READY === 'true';
+---
+<Society title="Join AI Society" description="Join the University of Portsmouth AI Society for free. Get workshop announcements and find people to build with.">
+  <div class="eyebrow">Free membership</div>
+  <h1>JOIN THE<br/><em>AI SOCIETY.</em></h1>
+  {enabled ? <>
+    <p>Get workshop dates, share your projects and meet other Portsmouth students in our WhatsApp community.</p>
+    <form method="post" hidden>
+      <div id="verify"></div>
+      <button class="primary" disabled>Join on WhatsApp <span aria-hidden="true">↗</span></button>
+    </form>
+    <div id="status" role="status" aria-live="polite"></div>
+    <noscript>Enable JavaScript for WhatsApp verification or email the committee.</noscript>
+    <div class="alternatives"><a href="mailto:aisociety@upsu.net?subject=AI%20Society%20WhatsApp%20invite">Request an invite by email</a> · <a href="https://upsu.net/groups/8f8dp/ai-society">Join on UPSU ↗</a></div>
+  </> : <>
+    <p>WhatsApp sign-ups are paused. Email the committee for an invite or sign up for free through the Students’ Union.</p>
+    <div class="actions">
+      <a class="primary" href="mailto:aisociety@upsu.net?subject=AI%20Society%20WhatsApp%20invite">Email for an invite <span aria-hidden="true">↗</span></a>
+      <a class="plain" href="https://upsu.net/groups/8f8dp/ai-society">Join on UPSU ↗</a>
+    </div>
+  </>}
+  <dialog aria-labelledby="privacy-title">
+    <h2 id="privacy-title">Before you join</h2>
+    <p>When WhatsApp sign-ups are open, Cloudflare Turnstile checks your browser to reduce spam. We count failed checks and redirects. The join page does not collect your phone number or messages.</p>
+    <p>People in WhatsApp discussion groups you join may see your number.</p>
+    <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare privacy policy ↗</a>
+    <form method="dialog"><button class="primary">Close</button></form>
+  </dialog>
+  <script>import '../scripts/join';</script>
+</Society>

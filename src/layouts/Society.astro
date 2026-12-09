@@ -1,0 +1,40 @@
+---
+import '../style.css';
+import tokens from '../tokens.json';
+const {title,description}=Astro.props;
+const home=Astro.url.pathname==='/';
+---
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="referrer" content="strict-origin"/>
+  <meta name="theme-color" content={tokens.colors['marine-deep']}/>
+  <meta name="description" content={description}/>
+  <title>{title} | University of Portsmouth AI Society</title>
+  <link rel="canonical" href={new URL(Astro.url.pathname,Astro.site)}/>
+  <link rel="icon" href="/brand/logo-mark.svg"/>
+  <link rel="stylesheet" href="/fonts/brand.css"/>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <a class="signature" href="/" aria-label="AI Society home"><img src="/brand/logo-lockup-uop.svg" width="240" height="72" alt="AI Society, University of Portsmouth"/></a>
+      <nav aria-label="Main">
+        <a href="https://luma.com/uopaisociety">Events <span aria-hidden="true">↗</span></a>
+        <a href="/partnerships/">Partnerships</a>
+      </nav>
+    </header>
+    <main>
+      <div aria-hidden="true" class="field"><canvas></canvas></div>
+      <section class:list={['intro',{home}]}><slot /></section>
+    </main>
+    <footer>
+      <a href="mailto:aisociety@upsu.net">aisociety@upsu.net</a>
+      <div><a href="https://instagram.com/uopaisociety">Instagram ↗</a><a href="https://github.com/uopaisociety">GitHub ↗</a>{!home && <button id="privacy">Privacy</button>}</div>
+    </footer>
+  </div>
+  <script>import '../scripts/waves';</script>
+</body>
+</html>

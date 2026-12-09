@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="900" viewBox="0 0 1500 900">
+  <defs>
+    <linearGradient id="marine-base" gradientUnits="userSpaceOnUse" x1="70" y1="340" x2="1340" y2="30">
+      <stop offset="0" stop-color="#09334E" stop-opacity="1" />
+      <stop offset="0.52" stop-color="#073B5C" stop-opacity="1" />
+      <stop offset="1" stop-color="#0B3D5B" stop-opacity="1" />
+    </linearGradient>
+    <radialGradient id="lower-navy" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(383 381) rotate(-11) scale(614 249)">
+      <stop offset="0" stop-color="#06283F" stop-opacity="0.72" />
+      <stop offset="0.5" stop-color="#06283F" stop-opacity="0.42479999999999996" />
+      <stop offset="1" stop-color="#06283F" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="upper-navy" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(1071 -53) rotate(-12) scale(593 249)">
+      <stop offset="0" stop-color="#062B44" stop-opacity="0.84" />
+      <stop offset="0.5" stop-color="#062B44" stop-opacity="0.49559999999999993" />
+      <stop offset="1" stop-color="#062B44" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="marine-key-light" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(306 -63) rotate(11) scale(892 284)">
+      <stop offset="0" stop-color="#F7F5F0" stop-opacity=".44" />
+      <stop offset=".2" stop-color="#F7F5F0" stop-opacity=".41" />
+      <stop offset=".44" stop-color="#F7F5F0" stop-opacity=".29" />
+      <stop offset=".68" stop-color="#D5E1E0" stop-opacity=".13" />
+      <stop offset=".88" stop-color="#9CB4BD" stop-opacity=".035" />
+      <stop offset="1" stop-color="#9CB4BD" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="marine-edge-light" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(1478 365) rotate(-16) scale(645 255)">
+      <stop offset="0" stop-color="#F7F5F0" stop-opacity=".35" />
+      <stop offset=".22" stop-color="#F7F5F0" stop-opacity=".32" />
+      <stop offset=".46" stop-color="#D5E1E0" stop-opacity=".22" />
+      <stop offset=".72" stop-color="#AEC4CB" stop-opacity=".09" />
+      <stop offset="1" stop-color="#AEC4CB" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="marine-reflection" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(664 187) rotate(12) scale(567 217)">
+      <stop offset="0" stop-color="#668998" stop-opacity=".28" />
+      <stop offset=".39" stop-color="#668998" stop-opacity=".21" />
+      <stop offset=".72" stop-color="#668998" stop-opacity=".07" />
+      <stop offset="1" stop-color="#668998" stop-opacity="0" />
+    </radialGradient>
+    <symbol id="marine-mesh" viewBox="0 0 1400 400" preserveAspectRatio="none">
+      <g id="mesh-field">
+        <rect width="1400" height="400" fill="url(#marine-base)" />
+        <rect width="1400" height="400" fill="url(#lower-navy)" />
+        <rect width="1400" height="400" fill="url(#upper-navy)" />
+      </g>
+      <rect width="1400" height="400" fill="url(#marine-reflection)" />
+      <rect width="1400" height="400" fill="url(#marine-key-light)" />
+      <rect width="1400" height="400" fill="url(#marine-edge-light)" />
+    </symbol>
+    <filter id="fine-grain" x="0" y="0" width="1500" height="900" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feTurbulence type="fractalNoise" baseFrequency=".62" numOctaves="3" seed="23" stitchTiles="stitch" result="noise" />
+      <feColorMatrix in="noise" type="matrix" result="shadow-grain" values="0 0 0 0 .0667  0 0 0 0 .0941  0 0 0 0 .1255  .34 0 0 0 -.142" />
+      <feColorMatrix in="noise" type="matrix" result="light-grain" values="0 0 0 0 .9686  0 0 0 0 .9608  0 0 0 0 .9412  -.32 0 0 0 .175" />
+      <feComposite in="light-grain" in2="shadow-grain" operator="over" />
+    </filter>
+  </defs>
+  <g id="background-field" aria-hidden="true">
+    <svg id="brand-background" width="1500" height="900" viewBox="0 0 1400 400" preserveAspectRatio="none" aria-hidden="true">
+      <use href="#marine-mesh" width="1400" height="400" />
+    </svg>
+    <rect width="1500" height="900" fill="#073B5C" filter="url(#fine-grain)" opacity="0.7" />
+  </g>
+  </svg>
