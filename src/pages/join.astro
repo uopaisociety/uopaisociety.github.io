@@ -1,15 +1,11 @@
----
-import Society from '../layouts/Society.astro';
-const enabled = import.meta.env.PUBLIC_WHATSAPP_READY === 'true';
----
-<Society title="Join AI Society" description="Join the University of Portsmouth AI Society for free. Get workshop announcements and find people to build with.">
-  <div class="eyebrow">Free membership</div>
-  <h1>JOIN THE<br/><em>AI SOCIETY.</em></h1>
-  <p>Join for free through the Students’ Union. Our WhatsApp community is where we share workshop dates and find people to build with.</p>
-  <div class="actions">
-    {enabled ? <a class="primary" href="/join/whatsapp/?ref=website">Join on WhatsApp <span aria-hidden="true">↗</span></a> : <a class="primary" href="mailto:aisociety@upsu.net?subject=AI%20Society%20WhatsApp%20invite">Email for an invite ↗</a>}
-    <a class="plain" href="https://upsu.net/groups/8f8dp/ai-society">Join on UPSU ↗</a>
-  </div>
-  {!enabled && <p class="alternatives">WhatsApp sign-ups are paused. You can still request an invite by email.</p>}
-  <div class="alternatives"><a href="mailto:aisociety@upsu.net?subject=AI%20Society%20WhatsApp%20invite">Contact the committee</a></div>
-</Society>
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="robots" content="noindex"/>
+  <meta http-equiv="refresh" content="0;url=https://upsu.net/groups/8f8dp/ai-society"/>
+  <title>Join AI Society on UPSU</title>
+</head>
+<body><a href="https://upsu.net/groups/8f8dp/ai-society">Join AI Society on UPSU</a></body>
+</html>

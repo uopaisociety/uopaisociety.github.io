@@ -126,7 +126,7 @@ try {
                 body: `window.turnstile={render(selector,opts){window.joinId=opts.cData;window.finishCheck=()=>opts.callback('test');this.opts=opts;return 'widget'},reset(id){if(id!=='widget')throw Error('widget');this.opts.callback('fresh')}}`,
             }),
         );
-        for (const path of ['/', '/join/', '/qr/', '/partnerships/']) {
+        for (const path of ['/', '/qr/']) {
             const result = await page.goto(base + path);
             expect(result.status()).toBe(200);
             await page.evaluate(() => document.fonts.ready);
@@ -149,21 +149,17 @@ try {
                 await page.evaluate(() => document.documentElement.scrollWidth),
                 path + ' overflows at ' + width,
             ).toBeLessThanOrEqual(width);
-            if (path === '/') await expect(page.locator('a[href="/join/"]')).toBeVisible();
-            if (path === '/join/') {
-                await page.locator('#privacy').click();
-                await expect(page.locator('dialog')).toBeVisible();
-                await page.keyboard.press('Escape');
-                await expect(
-                    page.locator('a[href^="mailto:aisociety@upsu.net?"]').first(),
-                ).toBeVisible();
-                if (process.env.PUBLIC_WHATSAPP_READY === 'true') {
-                    await expect(
-                        page.locator('a[href="/join/whatsapp/?ref=website"]'),
-                    ).toBeVisible();
-                } else await expect(page.getByText(/WhatsApp sign-ups are paused/)).toBeVisible();
-            }
-            if (path === '/join/') {
+            if (path === '/') {
+                const upsu = 'https://upsu.net/groups/8f8dp/ai-society';
+                await expect(page.locator('main a')).toHaveCount(1);
+                await expect(page.getByRole('link', { name: 'Join for free on UPSU' })).toHaveAttribute('href', upsu);
+                await expect(page.locator('a[href*="join/"], a[href*="partnerships"], a[href*="whatsapp"]')).toHaveCount(0);
+                await expect(page.locator('footer a[aria-label] svg')).toHaveCount(3);
+                for (const [path, target] of [['/join/', upsu], ['/partnerships/', '/']]) {
+                    const response = await page.request.get(base + path);
+                    expect(response.status()).toBe(200);
+                    expect(await response.text()).toContain('content="0;url=' + target + '"');
+                }
                 const url = 'https://chat.whatsapp.com/' + 'A'.repeat(22);
                 let hits = 0;
                 let lastId;
@@ -185,7 +181,7 @@ try {
                         });
                     },
                 );
-                for (const ref of ['instagram', 'linktree', 'inbox', 'welcome_email', 'untrusted']) {
+                for (const ref of ['instagram', 'linktree', 'inbox', 'welcome_email', 'qr', 'untrusted']) {
                     source = ref === 'untrusted' ? 'direct' : ref;
                     const before = hits;
                     await page.goto(base + '/join/whatsapp/?ref=' + ref, { waitUntil: 'commit' });
@@ -320,21 +316,13 @@ try {
                 await expect(page.locator('#help')).toBeHidden();
             }
             if (path === '/qr/') {
+                await expect(page.locator('.scan a')).toHaveAttribute('href', '/join/whatsapp/?ref=qr');
                 await page
                     .locator('.qr')
                     .screenshot({ path: 'test-results/' + width + '-code.png' });
                 await page.locator('#motion-toggle').click({ timeout: 4000 });
                 await expect(page.locator('body')).toHaveAttribute('data-motion-paused', '');
                 await expect(page.locator('#event')).toBeHidden();
-            }
-            if (path === '/partnerships/') {
-                await page.locator('[data-persona="founder"]').click({ timeout: 5000 });
-                await expect(page.locator('#roi-founder')).toBeVisible();
-                await page.locator('#partner-name').fill('Demo');
-                await page.keyboard.press('Tab');
-                await page.keyboard.press('p');
-                await expect(page.locator('#slide-count')).toBeVisible();
-                await page.keyboard.press('Escape');
             }
             console.log(width, path, 'ok');
         }

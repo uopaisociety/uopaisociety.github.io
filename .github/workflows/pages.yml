@@ -19,18 +19,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - name: Test the WhatsApp flow using simulated verification
-        env:
-          PUBLIC_WHATSAPP_READY: 'true'
-        run: npm run build && npm test
-      - name: Select the public join experience
-        run: |
-          ready=false
-          if curl --max-time 10 --retry 2 -fsS https://uopaisociety-join.uopaisociety.workers.dev/health | jq -e '.ready == true' >/dev/null; then
-            ready=true
-          fi
-          echo "PUBLIC_WHATSAPP_READY=$ready" >> "$GITHUB_ENV"
-      - name: Build and test the public pages
+      - name: Build pages and test with simulated WhatsApp verification
         run: npm run build && npm test
       - uses: actions/upload-pages-artifact@v4
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
