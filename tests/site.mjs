@@ -45,6 +45,14 @@ try {
             expect(html).toContain(key + '" content="' + site + card + '"');
         }
     }
+    const checkSelection = async (page, selector, inverse = false) => {
+        const colours = await page.locator(selector).first().evaluate(el => {
+            const style = getComputedStyle(el, '::selection');
+            return [style.backgroundColor, style.color];
+        });
+        const palette = ['rgb(247, 245, 240)', 'rgb(7, 59, 92)'];
+        expect(colours).toEqual(inverse ? palette.reverse() : palette);
+    };
     const slow = await browser.newPage({ viewport: { width: 320, height: 640 } });
     await slow.clock.install();
     await slow.route('https://challenges.cloudflare.com/**', r => r.fulfill({
@@ -53,6 +61,8 @@ try {
     }));
     await slow.goto(base + '/join/whatsapp/');
     await slow.waitForFunction(() => !!window.check);
+    await checkSelection(slow, '#join-status');
+    await checkSelection(slow, 'input[type=email]', true);
     const positions = (page) => page.evaluate(() =>
         ['main img', '#join-status', '#detail'].map(selector =>
             Math.round(document.querySelector(selector).getBoundingClientRect().top)));
@@ -161,9 +171,20 @@ try {
                 path + ' overflows at ' + width,
             ).toBeLessThanOrEqual(width);
             if (path === '/') {
+                await checkSelection(page, 'h1 em');
+                await checkSelection(page, '.home .primary', width > 760);
                 const network = await page.locator('.network').boundingBox();
                 const title = await page.locator('h1 em').boundingBox();
                 expect(network.x >= title.x + title.width || network.y >= title.y + title.height).toBe(true);
+                const join = await page.locator('.home .primary').boundingBox();
+                await expect(page.locator('header .events')).toHaveText('Events ↗');
+                await expect(page.locator('.home .primary')).toHaveText('Join for free on UPSU');
+                if (width < 760) {
+                    expect(join.y + join.height).toBeLessThan(network.y);
+                    expect(join.height).toBeGreaterThanOrEqual(44);
+                    expect(join.width).toBeLessThan(width * 0.6);
+                    expect(Math.abs(join.x - title.x)).toBeLessThan(2);
+                }
                 const layers = page.locator('.network canvas');
                 await expect(layers).toHaveCount(2);
                 const illuminated = () => layers.evaluateAll(nodes => nodes.map(canvas => {
@@ -184,8 +205,21 @@ try {
                     const alpha = () => page.locator('.signals').evaluate((canvas, [u, v]) =>
                         canvas.getContext('2d').getImageData(u * canvas.width, v * canvas.height, 1, 1).data[3],
                         [u, v]);
+                    // Sample each rendered frame so a busy test runner cannot miss the brief peak.
+                    await page.locator('.signals').evaluate((canvas, [u, v]) => {
+                        const ctx = canvas.getContext('2d');
+                        window.addEventListener('pointerdown', () => {
+                            const end = performance.now() + 850;
+                            function observe() {
+                                const value = ctx.getImageData(u * canvas.width, v * canvas.height, 1, 1).data[3];
+                                if (value > 235) canvas.dataset.activated = 'true';
+                                else if (performance.now() < end) requestAnimationFrame(observe);
+                            }
+                            requestAnimationFrame(observe);
+                        }, { once: true });
+                    }, [u, v]);
                     await page.touchscreen.tap(network.x + network.width * u, network.y + network.height * v);
-                    await expect.poll(alpha, { intervals: [40, 60, 80] }).toBeGreaterThan(235);
+                    await expect(page.locator('.signals')).toHaveAttribute('data-activated', 'true');
                     await expect.poll(alpha).toBeLessThan(180);
                 }
                 const upsu = 'https://upsu.net/groups/8f8dp/ai-society';
@@ -362,6 +396,7 @@ try {
                 await expect(page.locator('#help')).toBeHidden();
             }
             if (path === '/qr/') {
+                await checkSelection(page, '#join-heading');
                 await expect(page.locator('.scan a')).toHaveAttribute('href', '/join/whatsapp/?ref=qr');
                 await page
                     .locator('.qr')
