@@ -22,6 +22,7 @@ async function post(path: string, fields: Record<string,string>) {
 }
 form.onsubmit = async event => {
     event.preventDefault();
+    help.hidden = true;
     const email = input.value.trim().toLowerCase();
     if (!/^[a-z0-9][a-z0-9._-]{0,63}@(myport|port)\.ac\.uk$/.test(email) || email.includes('..') || email.includes('.@')) {
         detail.textContent='Use your @myport.ac.uk or @port.ac.uk email.';
@@ -34,7 +35,8 @@ form.onsubmit = async event => {
     try {
         const response = await post('email',{email});
         if (response.status===429) {
-            detail.textContent='Please check your inbox or try again later.';
+            help.hidden = false;
+            detail.textContent='Check your inbox or try again later.';
             return;
         }
         if(response.status!==202) throw Error();
@@ -44,7 +46,8 @@ form.onsubmit = async event => {
         statusText.textContent='Check your inbox';
         detail.textContent='Your link works once and expires in 15 minutes. Check your junk folder too.';
     } catch {
-        detail.textContent='We couldn’t confirm delivery. Check your inbox or contact the committee.';
+        help.hidden = false;
+        detail.textContent='We couldn’t confirm delivery. Check your inbox first.';
     } finally {send.disabled=false;}
 };
 function emailLanding(token: string) {
@@ -61,9 +64,10 @@ function emailLanding(token: string) {
             const response=await post('redeem',{token});
             if (response.status===410) {
                 redeem.hidden=true;
-                fail('verify');
-                statusText.textContent='This link has expired or was already used';
-                detail.textContent='Request a fresh invite below.';
+                form.hidden = false;
+                form.querySelector('button')!.textContent = 'Send me a new invite →';
+                statusText.textContent = 'Let’s get you a fresh invite.';
+                detail.textContent = 'Enter your university email and we’ll send you a new link.';
                 return;
             }
             if (!response.ok) throw Error();
@@ -75,15 +79,14 @@ function emailLanding(token: string) {
             detail.textContent='Opening WhatsApp…';
             location.assign(url);
         } catch {
-            detail.textContent='Please try again or contact the committee.';
+            detail.textContent='We couldn’t open your invite. Please try again.';
             redeem.disabled=false;
-            help.hidden=false;
         }
     };
 }
 const errors = {
     busy: ['Let’s give it a minute', 'You can try again shortly.'],
-    offline: ['Invite unavailable', 'Try again in a few minutes or email us.'],
+    offline: ['Invite unavailable', 'Try again in a few minutes.'],
     verify: ['Let’s try that again', 'Try again or get a link by university email.'],
 };
 let phase: 'checking' | 'submitting' | 'ready' | 'failed' = 'checking';
@@ -97,7 +100,7 @@ function fail(reason: keyof typeof errors) {
     clearTimeout(timer);
     [statusText.textContent, detail.textContent] = errors[reason];
     spinner.hidden = true;
-    help.hidden = false;
+    help.hidden = true;
     retry.hidden = false;
     widget.hidden = true;
 }

@@ -185,7 +185,7 @@ try {
                 await expect(page.locator('#join-status')).toHaveText('Let’s try that again');
                 await expect(page.locator('#retry')).toBeVisible();
                 await expect(page.locator('#open-app')).toBeHidden();
-                await expect(page.locator('a[href^="mailto:aisociety@upsu.net?"]')).toBeVisible();
+                await expect(page.locator('#help')).toBeHidden();
                 const mailApi = endpoint.replace('/join','/email');
                 let mails=0, claims=0;
                 await page.route(mailApi, async r=>{
@@ -211,6 +211,33 @@ try {
                 await page.locator('#redeem').click();
                 await expect(page.locator('#open-app')).toBeVisible();
                 expect(claims).toBe(1);
+                const claimApi = endpoint.replace('/join','/redeem');
+                const mockStatus = status => r => r.fulfill({
+                    status, headers: { 'Access-Control-Allow-Origin': base }, json: {},
+                });
+                await page.route(claimApi, mockStatus(410));
+                await page.goto(base+'/join/whatsapp/?mail=2#invite='+'c'.repeat(64));
+                await page.locator('#redeem').click();
+                await expect(page.locator('#join-status')).toHaveText('Let’s get you a fresh invite.');
+                expect(errors.pop()).toBe('410 ' + claimApi);
+                await expect(page.locator('button:visible, a:visible')).toHaveText(['Send me a new invite →']);
+                expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+                await page.screenshot({path:'test-results/'+width+'-expired.png'});
+                await page.locator('#uni-email').fill('sample@myport.ac.uk');
+                for (const status of [429, 503]) {
+                    const handler = mockStatus(status);
+                    await page.route(mailApi, handler);
+                    await page.locator('#email-form button').click();
+                    await expect(page.locator('#detail')).toContainText(status === 429 ? 'try again later' : 'confirm delivery');
+                    await expect(page.locator('#help')).toBeVisible();
+                    await expect(page.locator('#help')).toHaveAttribute('href', /^mailto:aisociety@upsu[.]net/);
+                    await expect(page.locator('#retry')).toBeHidden();
+                    expect(errors.pop()).toBe(status+' '+mailApi);
+                    await page.unroute(mailApi, handler);
+                }
+                await page.locator('#email-form button').click();
+                await expect(page.locator('#join-status')).toHaveText('Check your inbox');
+                await expect(page.locator('#help')).toBeHidden();
             }
             if (path === '/qr/') {
                 await page
