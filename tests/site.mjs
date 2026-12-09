@@ -201,29 +201,37 @@ try {
                 await expect.poll(illuminated).toEqual([true, true]);
                 await expect(page.locator('.home p')).toHaveCount(0);
                 if (width < 760) {
-                    // The first neuron's centre becomes opaque when it responds to a tap.
-                    const { neurons } = JSON.parse(await readFile('src/scripts/network-paths.json', 'utf8'));
-                    const [x, y] = neurons[0][0][0];
-                    const u = x / 2640, v = y / 1760;
-                    const alpha = () => page.locator('.signals').evaluate((canvas, [u, v]) =>
-                        canvas.getContext('2d').getImageData(u * canvas.width, v * canvas.height, 1, 1).data[3],
-                        [u, v]);
-                    // Sample each rendered frame so a busy test runner cannot miss the brief peak.
-                    await page.locator('.signals').evaluate((canvas, [u, v]) => {
-                        const ctx = canvas.getContext('2d');
-                        window.addEventListener('pointerdown', () => {
-                            const end = performance.now() + 850;
-                            function observe() {
-                                const value = ctx.getImageData(u * canvas.width, v * canvas.height, 1, 1).data[3];
-                                if (value > 235) canvas.dataset.activated = 'true';
-                                else if (performance.now() < end) requestAnimationFrame(observe);
+                    const {neurons} = JSON.parse(await readFile('src/scripts/network-paths.json', 'utf8'));
+                    const [x,y] = neurons[0][0][0];
+                    // Observe a light actually leaving the tapped hub. Ambient signals use smaller dots.
+                    await page.locator('.signals').evaluate((canvas, [x,y]) => {
+                        const ctx=canvas.getContext('2d'), arc=ctx.arc.bind(ctx);
+                        const zones = new Set();
+                        ctx.arc=(a,b,r,...rest)=>{
+                            if (r >= 11 && canvas.dataset.sweeping) {
+                                zones.add(Math.floor(a / 450));
+                                canvas.dataset.sweepZones = String(zones.size);
                             }
-                            requestAnimationFrame(observe);
-                        }, { once: true });
-                    }, [u, v]);
-                    await page.touchscreen.tap(network.x + network.width * u, network.y + network.height * v);
-                    await expect(page.locator('.signals')).toHaveAttribute('data-activated', 'true');
-                    await expect.poll(alpha).toBeLessThan(180);
+                            if(r>=11 && Math.hypot(a-x,b-y)<100) canvas.dataset.tapSignal='yes';
+                            return arc(a,b,r,...rest);
+                        };
+                    },[x,y]);
+                    await page.touchscreen.tap(network.x+network.width*x/2640, network.y+network.height*y/1760);
+                    await expect(page.locator('.signals')).toHaveAttribute('data-tap-signal','yes');
+                    await page.waitForTimeout(1100);
+                    await page.locator('.signals').evaluate(c => c.dataset.sweeping = 'yes');
+                    const session = await page.context().newCDPSession(page);
+                    const move = (type, u, v) => session.send('Input.dispatchTouchEvent', {
+                        type, touchPoints: type === 'touchEnd' ? [] : [{x:network.x+network.width*u, y:network.y+network.height*v}]
+                    });
+                    await move('touchStart', .13, .45);
+                    for (let i=1;i<=12;i++) {
+                        await move('touchMove', .13+.061*i, .45+.055*Math.sin(i/2));
+                        await page.waitForTimeout(75);
+                    }
+                    await move('touchEnd');
+                    await expect.poll(async()=>Number(await page.locator('.signals').getAttribute('data-sweep-zones'))).toBeGreaterThanOrEqual(3);
+                    await session.detach();
                 }
                 const upsu = 'https://upsu.net/groups/8f8dp/ai-society';
                 await expect(page.locator('main a')).toHaveCount(1);

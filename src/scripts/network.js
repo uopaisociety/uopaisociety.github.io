@@ -25,82 +25,74 @@ function animateNetwork() {
         }
         return { path, peak: 0.86, period: 3300 + ((i * 673) % 1800), offset: (i * 0.618034) % 1 };
     });
-    const links = neurons.map((routes, id) => ({
+    const hubs = neurons.map((routes) => ({
         routes,
-        id,
         x: routes[0][0][0],
         y: routes[0][0][1],
-        weight: 0,
-        target: 0,
-        last: -2000,
+        fired: -2000,
     }));
-    let px = 0,
-        py = 0,
-        mx = 0,
-        my = 0;
-    let releaseTimer;
-    function leave() {
-        clearTimeout(releaseTimer);
-        for (const node of links) node.target = 0;
-    }
-    function point(e) {
-        if (reduced.matches || document.hidden || !visible || !e.isPrimary) return;
+    const artwork = canvas.closest('.network');
+    let finger = null,
+        lastInput = -1000;
+    function interact(e) {
+        if (!e.isPrimary || reduced.matches || document.hidden || !visible) return;
         const touch = e.pointerType === 'touch';
+        if (touch && e.type !== 'pointerdown' && finger?.id !== e.pointerId) return;
         const rect = canvas.getBoundingClientRect();
         const x = ((e.clientX - rect.left) * 2640) / rect.width,
             y = ((e.clientY - rect.top) * 1760) / rect.height;
-        leave();
-        if (x < 0 || x > 2640 || y < 0 || y > 1760) return;
-        if (!links.some((n) => n.weight > 0.01)) {
-            mx = x;
-            my = y;
+        if (x < 0 || x > 2640 || y < 0 || y > 1760) {
+            finger = null;
+            return;
         }
-        px = x;
-        py = y;
-        const near = links
-            .map((n) => ({ n, d: Math.hypot(n.x - x, n.y - y) }))
-            .filter((a) => a.d < 465)
-            .sort((a, b) => a.d - b.d)
-            .slice(0, 3);
-        for (const { n, d } of near) {
-            n.target = Math.min(1, (465 - d) / 230);
-            if ((d < 225 || (touch && n === near[0].n)) && t - n.last > (touch ? 450 : 1150)) {
-                n.last = t;
-                const used = new Set();
-                for (const route of n.routes) {
-                    const key = route[1].join(',');
-                    if (used.has(key)) continue;
-                    used.add(key);
-                    active.push({
-                        line: route,
-                        step: 21,
-                        start: t + 45 * (used.size - 1),
-                        hub: 0,
-                        triggered: true,
-                    });
-                    if (used.size === 3) break;
-                }
-            }
+        const sweep = touch && e.type === 'pointermove' && finger;
+        const dx = sweep ? x - finger.x : 0,
+            dy = sweep ? y - finger.y : 0;
+        if (sweep && Math.hypot(dx, dy) < 38) return;
+        const now = e.timeStamp;
+        if (e.type !== 'pointerdown' && now - lastInput < (touch ? 65 : 120)) return;
+        if (touch) finger = { id: e.pointerId, x, y };
+        const nearby = hubs
+            .map((h) => ({ h, d: Math.hypot(x - h.x, y - h.y) }))
+            .filter(({ h, d }) => d < (touch ? 385 : 240) && now - h.fired > (touch ? 350 : 950))
+            .sort((a, b) => a.d - b.d);
+        const hub = nearby[0]?.h;
+        if (!hub || active.length >= 16) return;
+        hub.fired = now;
+        lastInput = now;
+        // Light paths already in the drawing. A sweep favours branches pointing with the finger.
+        const routes = hub.routes
+            .map((line) => {
+                const [a, b] = line[Math.min(12, line.length - 1)];
+                const alignment =
+                    ((a - hub.x) * dx + (b - hub.y) * dy) / (Math.hypot(a - hub.x, b - hub.y) || 1);
+                return { line, score: sweep ? alignment : Math.random() };
+            })
+            .sort((a, b) => b.score - a.score);
+        const used = new Set();
+        for (const { line } of routes) {
+            const direction = line[1].join(',');
+            if (used.has(direction)) continue;
+            used.add(direction);
+            active.push({
+                line,
+                start: t + (used.size - 1) * 48,
+                step: sweep ? 17 : 21,
+                hub: 0,
+                triggered: true,
+            });
+            if (used.size === 2) break;
         }
     }
-    // Let the browser own scrolling and zooming. Keep short taps visible after lift.
-    window.addEventListener('pointerdown', (e) => {
-        if (e.pointerType === 'touch') point(e);
-    }, { passive: true });
-    window.addEventListener('pointermove', point, { passive: true });
-    window.addEventListener('pointerup', (e) => {
-        if (e.pointerType === 'touch' && e.isPrimary) {
-            clearTimeout(releaseTimer);
-            releaseTimer = setTimeout(leave, 400);
-        }
-    }, { passive: true });
-    window.addEventListener('pointercancel', leave, { passive: true });
-    window.addEventListener('blur', leave);
-    window.addEventListener('scroll', leave, { passive: true });
-    document.documentElement.addEventListener('pointerleave', (e) => {
-        if (e.pointerType !== 'touch') leave();
-    });
-    function drawBranches(dt) {
+    const endGesture = () => {
+        finger = null;
+    };
+    artwork.addEventListener('pointerdown', interact, { passive: true });
+    artwork.addEventListener('pointermove', interact, { passive: true });
+    for (const event of ['pointercancel', 'pointerup', 'pointerleave'])
+        artwork.addEventListener(event, endGesture, { passive: true });
+    window.addEventListener('blur', endGesture);
+    function drawBranches() {
         under.save();
         under.fillStyle = '#f7f5f0';
         for (const { path, peak, period, offset } of pulsePaths) {
@@ -110,40 +102,6 @@ function animateNetwork() {
             under.fill(path);
         }
         under.restore();
-        const ease = 1 - Math.exp(-dt / 55);
-        mx += (px - mx) * ease;
-        my += (py - my) * ease;
-        for (const n of links) {
-            n.weight += (n.target - n.weight) * (1 - Math.exp(-dt / (n.target ? 95 : 160)));
-            if (n.weight < 0.012) continue;
-            const dx = mx - n.x,
-                dy = my - n.y,
-                len = Math.hypot(dx, dy),
-                bend = (n.id % 2 ? 1 : -1) * 0.18;
-            const scale = Math.max(0, 1 - 32 / Math.max(1, len));
-            ctx.save();
-            ctx.globalAlpha = n.weight;
-            if (len > 36) {
-                ctx.beginPath();
-                ctx.moveTo(n.x, n.y);
-                ctx.bezierCurveTo(
-                    n.x + dx * 0.33 - dy * bend,
-                    n.y + dy * 0.33 + dx * bend,
-                    n.x + dx * 0.64 + dy * bend * 0.55,
-                    n.y + dy * 0.64 - dx * bend * 0.55,
-                    n.x + dx * scale,
-                    n.y + dy * scale,
-                );
-                ctx.strokeStyle = 'rgba(247,245,240,.82)';
-                ctx.lineWidth = 4.2;
-                ctx.stroke();
-            }
-            ctx.beginPath();
-            ctx.arc(n.x, n.y, 20 + 2 * Math.sin(t * 0.005), 0, Math.PI * 2);
-            ctx.fillStyle = '#f7f5f0';
-            ctx.fill();
-            ctx.restore();
-        }
     }
     function size() {
         const w = canvas.clientWidth,
@@ -188,7 +146,7 @@ function animateNetwork() {
 
         under.clearRect(0, 0, 2640, 1760);
         ctx.clearRect(0, 0, 2640, 1760);
-        drawBranches(dt);
+        drawBranches();
         active = active.filter(({ line, start, step, hub, triggered }) => {
             const pos = (t - start) / step,
                 end = line.length - 1;
@@ -225,8 +183,7 @@ function animateNetwork() {
         under.clearRect(0, 0, 2640, 1760);
         ctx.clearRect(0, 0, 2640, 1760);
         if (reduced.matches || document.hidden || !visible) {
-            leave();
-            for (const n of links) n.weight = 0;
+            endGesture();
             return;
         }
         last = performance.now();

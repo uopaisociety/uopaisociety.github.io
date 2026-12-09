@@ -105,6 +105,10 @@ main {
     right: -2%;
     width: 49%;
     height: auto;
+    touch-action: pan-y pinch-zoom;
+}
+.network img,
+.network canvas {
     pointer-events: none;
 }
 .network img {
