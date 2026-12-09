@@ -38,11 +38,14 @@ function animateNetwork() {
         py = 0,
         mx = 0,
         my = 0;
+    let releaseTimer;
     function leave() {
+        clearTimeout(releaseTimer);
         for (const node of links) node.target = 0;
     }
     function point(e) {
-        if (reduced.matches || document.hidden || !visible || e.pointerType === 'touch') return;
+        if (reduced.matches || document.hidden || !visible || !e.isPrimary) return;
+        const touch = e.pointerType === 'touch';
         const rect = canvas.getBoundingClientRect();
         const x = ((e.clientX - rect.left) * 2640) / rect.width,
             y = ((e.clientY - rect.top) * 1760) / rect.height;
@@ -61,7 +64,7 @@ function animateNetwork() {
             .slice(0, 3);
         for (const { n, d } of near) {
             n.target = Math.min(1, (465 - d) / 230);
-            if (d < 225 && t - n.last > 1150) {
+            if ((d < 225 || (touch && n === near[0].n)) && t - n.last > (touch ? 450 : 1150)) {
                 n.last = t;
                 const used = new Set();
                 for (const route of n.routes) {
@@ -80,10 +83,23 @@ function animateNetwork() {
             }
         }
     }
+    // Let the browser own scrolling and zooming. Keep short taps visible after lift.
+    window.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'touch') point(e);
+    }, { passive: true });
     window.addEventListener('pointermove', point, { passive: true });
+    window.addEventListener('pointerup', (e) => {
+        if (e.pointerType === 'touch' && e.isPrimary) {
+            clearTimeout(releaseTimer);
+            releaseTimer = setTimeout(leave, 400);
+        }
+    }, { passive: true });
+    window.addEventListener('pointercancel', leave, { passive: true });
     window.addEventListener('blur', leave);
     window.addEventListener('scroll', leave, { passive: true });
-    document.documentElement.addEventListener('pointerleave', leave);
+    document.documentElement.addEventListener('pointerleave', (e) => {
+        if (e.pointerType !== 'touch') leave();
+    });
     function drawBranches(dt) {
         under.save();
         under.fillStyle = '#f7f5f0';

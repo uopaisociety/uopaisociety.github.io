@@ -125,7 +125,7 @@ try {
         [1440, 900],
         [320, 640],
     ]) {
-        const page = await browser.newPage({ viewport: { width, height } });
+        const page = await browser.newPage({ viewport: { width, height }, hasTouch: width < 760 });
         const errors = [];
         page.on('pageerror', (e) => errors.push(e.message));
         page.on('response', (r) => {
@@ -175,6 +175,19 @@ try {
                 await expect.poll(illuminated).toEqual([false, false]);
                 await page.emulateMedia({ reducedMotion: 'no-preference' });
                 await expect.poll(illuminated).toEqual([true, true]);
+                await expect(page.locator('.home p')).toHaveCount(0);
+                if (width < 760) {
+                    // The first neuron's centre becomes opaque when it responds to a tap.
+                    const { neurons } = JSON.parse(await readFile('src/scripts/network-paths.json', 'utf8'));
+                    const [x, y] = neurons[0][0][0];
+                    const u = x / 2640, v = y / 1760;
+                    const alpha = () => page.locator('.signals').evaluate((canvas, [u, v]) =>
+                        canvas.getContext('2d').getImageData(u * canvas.width, v * canvas.height, 1, 1).data[3],
+                        [u, v]);
+                    await page.touchscreen.tap(network.x + network.width * u, network.y + network.height * v);
+                    await expect.poll(alpha, { intervals: [40, 60, 80] }).toBeGreaterThan(235);
+                    await expect.poll(alpha).toBeLessThan(180);
+                }
                 const upsu = 'https://upsu.net/groups/8f8dp/ai-society';
                 await expect(page.locator('main a')).toHaveCount(1);
                 await expect(page.getByRole('link', { name: 'Join for free on UPSU' })).toHaveAttribute('href', upsu);
