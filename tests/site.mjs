@@ -48,7 +48,7 @@ try {
         await page.route('https://challenges.cloudflare.com/**', (r) =>
             r.fulfill({
                 contentType: 'text/javascript',
-                body: `window.turnstile={render(selector,opts){window.joinId=opts.cData;window.finishCheck=()=>opts.callback('test')}}`,
+                body: `window.turnstile={render(selector,opts){window.joinId=opts.cData;window.finishCheck=()=>opts.callback('test');this.opts=opts;return 'widget'},reset(id){if(id!=='widget')throw Error('widget');this.opts.callback('fresh')}}`,
             }),
         );
         for (const path of ['/', '/join/', '/qr/', '/partnerships/']) {
@@ -154,6 +154,32 @@ try {
                 await page.reload();
                 await page.waitForFunction(() => window.joinId);
                 expect(await page.evaluate(() => window.joinId)).toMatch(/^[a-f0-9-]{36}$/);
+                const endpoint = 'https://uopaisociety-join.uopaisociety.workers.dev/join';
+                for (const scenario of ['recover', 'reject', 'busy']) {
+                    const tokens = [];
+                    const before = hits;
+                    const start = errors.length;
+                    const handler = async (r) => {
+                        tokens.push(new URLSearchParams(r.request().postData()).get('cf-turnstile-response'));
+                        const ok = scenario === 'recover' && tokens.length === 2;
+                        await r.fulfill({
+                            status: ok ? 200 : scenario === 'busy' ? 429 : 403,
+                            headers: { 'Access-Control-Allow-Origin': base },
+                            json: ok ? { url } : { error: scenario === 'busy' ? 'busy' : 'verify' },
+                        });
+                    };
+                    await page.route(endpoint, handler);
+                    await page.reload();
+                    await page.waitForFunction(() => typeof window.finishCheck === 'function');
+                    await page.evaluate(() => window.finishCheck());
+                    if (scenario === 'recover') await expect.poll(() => hits).toBe(before + 1);
+                    else await expect(page.locator('#retry')).toBeVisible();
+                    expect(tokens).toEqual(scenario === 'busy' ? ['test'] : ['test', 'fresh']);
+                    expect(hits).toBe(before + Number(scenario === 'recover'));
+                    expect(errors.splice(start)).toEqual(scenario === 'busy' ? ['429 ' + endpoint]
+                        : Array(scenario === 'recover' ? 1 : 2).fill('403 ' + endpoint));
+                    await page.unroute(endpoint, handler);
+                }
                 await page.route('https://challenges.cloudflare.com/**', (r) => r.abort());
                 await page.reload();
                 await expect(page.locator('#join-status')).toHaveText('Let’s try that again');

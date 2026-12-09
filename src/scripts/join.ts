@@ -15,7 +15,9 @@ const errors = {
     verify: ['Let’s try that again', 'Try opening this page in Safari or Chrome.'],
 };
 let phase: 'checking' | 'submitting' | 'ready' | 'failed' = 'checking';
-const timer = window.setTimeout(() => fail('verify'), 90000);
+let widgetId: string;
+let retried = false;
+let timer = window.setTimeout(() => fail('verify'), 90000);
 function fail(reason: keyof typeof errors) {
     if (phase === 'ready') return;
     phase = 'failed';
@@ -45,6 +47,17 @@ async function verified(token: string) {
         });
         const data = await response.json();
         if (phase !== 'submitting') return;
+        // A rejected token cannot be reused. Allow one fresh challenge, never a retry loop.
+        if (response.status === 403 && data.error === 'verify' && !retried && widgetId) {
+            retried = true;
+            phase = 'checking';
+            widget.hidden = false;
+            statusText.textContent = 'Checking again…';
+            detail.textContent = 'We’ll open WhatsApp as soon as you’re ready.';
+            timer = window.setTimeout(() => fail('verify'), 90000);
+            (window as any).turnstile.reset(widgetId);
+            return;
+        }
         if (!response.ok)
             return fail(
                 data.error === 'busy' ? 'busy' : data.error === 'verify' ? 'verify' : 'offline',
@@ -88,7 +101,7 @@ script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=expli
 script.onerror = () => fail('verify');
 script.onload = () => {
     try {
-        (window as any).turnstile.render('#verify', {
+        widgetId = (window as any).turnstile.render('#verify', {
             sitekey: '0x4AAAAAAGmzQBQbeuoRDJHV',
             action: 'join',
             cData: joinSession(),
