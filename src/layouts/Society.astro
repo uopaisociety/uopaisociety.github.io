@@ -35,6 +35,16 @@ const home=Astro.url.pathname==='/';
       <div><a href="https://instagram.com/uopaisociety">Instagram ↗</a><a href="https://github.com/uopaisociety">GitHub ↗</a>{!home && <button id="privacy">Privacy</button>}</div>
     </footer>
   </div>
+  {!home && <dialog aria-labelledby="privacy-title">
+    <h2 id="privacy-title">Before you join</h2>
+    <p>Cloudflare Turnstile checks your browser to reduce spam. We count failed checks and redirects by source, such as Instagram or Linktree. The join page does not collect phone numbers or messages.</p>
+    <p>People in WhatsApp discussion groups you join may see your number.</p>
+    <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare privacy policy ↗</a>
+    <form method="dialog"><button class="primary">Close</button></form>
+  </dialog>}
+  <script>
+    document.querySelector('#privacy')?.addEventListener('click', () => document.querySelector('dialog')?.showModal());
+  </script>
   <script>import '../scripts/waves';</script>
 </body>
 </html>

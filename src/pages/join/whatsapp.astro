@@ -1,0 +1,17 @@
+---
+import Society from '../../layouts/Society.astro';
+---
+<Society title="Join WhatsApp" description="Join the University of Portsmouth AI Society WhatsApp community.">
+  <div class="eyebrow">AI Society community</div>
+  <h1>JOIN ON<br/><em>WHATSAPP.</em></h1>
+  <p id="join-status" role="status" aria-live="polite">Checking your browser to keep spam out. WhatsApp will open automatically.</p>
+  <div id="verify"></div>
+  <div class="actions">
+    <a id="open-app" class="primary" rel="noreferrer" hidden>Open WhatsApp ↗</a>
+    <button class="primary" id="retry" hidden>Try again</button>
+    <a class="plain" href="mailto:aisociety@upsu.net?subject=AI%20Society%20WhatsApp%20invite">Email for an invite ↗</a>
+  </div>
+  <div class="alternatives"><a href="/join/">All membership options</a></div>
+  <noscript>Enable JavaScript to verify your browser or email us for an invite.</noscript>
+  <script>import '../../scripts/join';</script>
+</Society>

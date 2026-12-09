@@ -15,3 +15,9 @@ On main, the Pages workflow tests the active flow, checks Worker readiness and b
 The static projector QR encodes https://uopaisociety.github.io/join/ and stays valid through invite resets. Do not embed a WhatsApp link in the page or QR. Edit the projector in public/qr and the interactive prospectus in public/partnerships. Preserve the #roi fragment. The old /society/ paths are maintained by the Society repository.
 
 Existing prints made from a direct WhatsApp invite cannot follow this redirect. Replace those with the permanent join address.
+
+## WhatsApp links
+
+Use [Instagram](https://uopaisociety.github.io/join/whatsapp/?ref=instagram) and [Linktree](https://uopaisociety.github.io/join/whatsapp/?ref=linktree) for the direct sign-up flow. The dedicated route runs Turnstile automatically, then asks the Worker for the current invite. It keeps a manual button visible for browsers that block navigation. If verification is unavailable, visitors can retry or request an invite by email.
+
+The general /join/ route still offers UPSU membership. The projector remains pointed at /join/. The direct WhatsApp page always checks availability at request time.

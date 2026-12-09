@@ -307,3 +307,12 @@ dialog button {
         transform: none;
     }
 }
+[hidden] {
+    display: none !important;
+}
+#verify {
+    max-width: 360px;
+}
+#join-status {
+    min-height: 3.1em;
+}
