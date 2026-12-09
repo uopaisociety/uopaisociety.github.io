@@ -18,6 +18,6 @@ Existing prints made from a direct WhatsApp invite cannot follow this redirect. 
 
 ## WhatsApp links
 
-Use [Instagram](https://uopaisociety.github.io/join/whatsapp/?ref=instagram), [Inbox](https://uopaisociety.github.io/join/whatsapp/?ref=inbox) and [Linktree](https://uopaisociety.github.io/join/whatsapp/?ref=linktree) for the direct sign-up flow. The dedicated route runs Turnstile automatically, then asks the Worker for the current invite. It keeps a manual button visible for browsers that block navigation. If verification is unavailable, visitors can retry or request an invite by email.
+Use [Instagram](https://uopaisociety.github.io/join/whatsapp/?ref=instagram), [Inbox](https://uopaisociety.github.io/join/whatsapp/?ref=inbox), [Welcome email](https://uopaisociety.github.io/join/whatsapp/?ref=welcome_email) and [Linktree](https://uopaisociety.github.io/join/whatsapp/?ref=linktree) for the direct sign-up flow. The dedicated route runs Turnstile automatically, then asks the Worker for the current invite. It keeps a manual button visible for browsers that block navigation. If verification is unavailable, visitors can retry or request an invite by email.
 
 The general /join/ route still offers UPSU membership. The projector remains pointed at /join/. The direct WhatsApp page always checks availability at request time.

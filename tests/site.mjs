@@ -185,7 +185,7 @@ try {
                         });
                     },
                 );
-                for (const ref of ['instagram', 'linktree', 'inbox', 'untrusted']) {
+                for (const ref of ['instagram', 'linktree', 'inbox', 'welcome_email', 'untrusted']) {
                     source = ref === 'untrusted' ? 'direct' : ref;
                     const before = hits;
                     await page.goto(base + '/join/whatsapp/?ref=' + ref, { waitUntil: 'commit' });
