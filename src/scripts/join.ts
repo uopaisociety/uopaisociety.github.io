@@ -2,7 +2,7 @@ const statusText = document.querySelector<HTMLElement>('#join-status')!;
 const retry = document.querySelector<HTMLButtonElement>('#retry')!;
 const openApp = document.querySelector<HTMLAnchorElement>('#open-app')!;
 const ref = new URLSearchParams(location.search).get('ref') || '';
-const source = ['instagram', 'linktree', 'upsu', 'luma', 'qr', 'website'].includes(ref)
+const source = ['instagram', 'linktree', 'inbox', 'upsu', 'luma', 'qr', 'website'].includes(ref)
     ? ref
     : 'direct';
 const detail = document.querySelector<HTMLElement>('#detail')!;
