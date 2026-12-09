@@ -90,12 +90,24 @@ main {
     position: relative;
     padding: clamp(72px, 11vh, 152px) 0;
 }
-.machine {
+.network {
     position: absolute;
     right: -2%;
     width: 49%;
     height: auto;
     pointer-events: none;
+}
+.network img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+.network .threads,
+.network canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
 }
 .intro {
     position: relative;
@@ -186,8 +198,8 @@ button:disabled {
         justify-content: center;
         padding: 40px 0 32px;
     }
-    .machine {
-        position: static;
+    .network {
+        position: relative;
         width: min(100%, 440px);
         align-self: center;
         margin-top: 32px;

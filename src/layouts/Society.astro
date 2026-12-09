@@ -1,4 +1,5 @@
 ---
+import ShareCard from '../components/ShareCard.astro';
 import '../style.css';
 import tokens from '../tokens.json';
 const {title,description}=Astro.props;
@@ -11,6 +12,7 @@ const {title,description}=Astro.props;
   <meta name="referrer" content="strict-origin"/>
   <meta name="theme-color" content={tokens.colors['marine-deep']}/>
   <meta name="description" content={description}/>
+  <ShareCard title="AI Society | University of Portsmouth" description={description} />
   <title>{title} | University of Portsmouth AI Society</title>
   <link rel="canonical" href={new URL(Astro.url.pathname,Astro.site)}/>
   <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml"/>
@@ -23,7 +25,13 @@ const {title,description}=Astro.props;
       <a class="events" href="https://luma.com/uopaisociety">Events <span aria-hidden="true">↗</span></a>
     </header>
     <main>
-      <img class="machine" src="/brand/turing-machine.svg" width="1536" height="1024" fetchpriority="high" alt=""/>
+      <div class="network" aria-hidden="true">
+        <img src="/brand/network-dots.svg" width="2640" height="1760" fetchpriority="high" alt="" />
+        <canvas class="rear"></canvas>
+        <img class="threads" src="/brand/network-threads.svg" width="2640" height="1760" alt="" />
+        <canvas class="signals"></canvas>
+      </div>
+      <script>import "../scripts/network.js";</script>
       <section class="intro home"><slot /></section>
     </main>
     <footer>

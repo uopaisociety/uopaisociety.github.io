@@ -24,6 +24,7 @@ const server = createServer(async (req, res) => {
                     '.woff2': 'font/woff2',
                     '.html': 'text/html',
                     '.png': 'image/png',
+                    '.jpg': 'image/jpeg',
                 }[extname(path)] || 'application/octet-stream',
         }).end(data);
     } catch {
@@ -34,6 +35,16 @@ if (!remote) await new Promise((done) => server.listen(0, '127.0.0.1', done));
 const base = remote || 'http://127.0.0.1:' + server.address().port;
 const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || undefined });
 try {
+    const site = 'https://uopaisociety.github.io';
+    const card = '/brand/ai-society-og.jpg';
+    for (const path of ['/', '/join/whatsapp/']) {
+        const result = await fetch(base + path);
+        const html = await result.text();
+        expect(html).toContain('property="og:url" content="' + site + path + '"');
+        for (const key of ['og:image', 'twitter:image']) {
+            expect(html).toContain(key + '" content="' + site + card + '"');
+        }
+    }
     const slow = await browser.newPage({ viewport: { width: 320, height: 640 } });
     await slow.clock.install();
     await slow.route('https://challenges.cloudflare.com/**', r => r.fulfill({
@@ -150,9 +161,20 @@ try {
                 path + ' overflows at ' + width,
             ).toBeLessThanOrEqual(width);
             if (path === '/') {
-                const machine = await page.locator('.machine').boundingBox();
+                const network = await page.locator('.network').boundingBox();
                 const title = await page.locator('h1 em').boundingBox();
-                expect(machine.x >= title.x + title.width || machine.y >= title.y + title.height).toBe(true);
+                expect(network.x >= title.x + title.width || network.y >= title.y + title.height).toBe(true);
+                const layers = page.locator('.network canvas');
+                await expect(layers).toHaveCount(2);
+                const illuminated = () => layers.evaluateAll(nodes => nodes.map(canvas => {
+                    const ctx = canvas.getContext('2d');
+                    return ctx.getImageData(0, 0, canvas.width, canvas.height).data.some((v, i) => i % 4 === 3 && v > 0);
+                }));
+                await expect.poll(illuminated).toEqual([true, true]);
+                await page.emulateMedia({ reducedMotion: 'reduce' });
+                await expect.poll(illuminated).toEqual([false, false]);
+                await page.emulateMedia({ reducedMotion: 'no-preference' });
+                await expect.poll(illuminated).toEqual([true, true]);
                 const upsu = 'https://upsu.net/groups/8f8dp/ai-society';
                 await expect(page.locator('main a')).toHaveCount(1);
                 await expect(page.getByRole('link', { name: 'Join for free on UPSU' })).toHaveAttribute('href', upsu);
