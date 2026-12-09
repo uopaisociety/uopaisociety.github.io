@@ -69,6 +69,20 @@ async function verified(token: string) {
         fail('offline');
     }
 }
+// Short-lived, shared across reloads and tabs. Storage may be disabled in in-app browsers.
+function joinSession() {
+    const key = 'society-join';
+    const now = Date.now();
+    const fresh = crypto.randomUUID();
+    try {
+        const [id, expires] = (localStorage.getItem(key) || '').split(':');
+        if (/^[a-f0-9-]{36}$/.test(id) && Number(expires) > now && Number(expires) <= now + 600000) return id;
+        localStorage.setItem(key, fresh + ':' + (now + 600000));
+    } catch {
+        // Continue with a one-page identifier.
+    }
+    return fresh;
+}
 const script = document.createElement('script');
 script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 script.onerror = () => fail('verify');
@@ -77,6 +91,7 @@ script.onload = () => {
         (window as any).turnstile.render('#verify', {
             sitekey: '0x4AAAAAAGmzQBQbeuoRDJHV',
             action: 'join',
+            cData: joinSession(),
             appearance: 'interaction-only',
             size: innerWidth < 350 ? 'compact' : 'flexible',
             callback: verified,

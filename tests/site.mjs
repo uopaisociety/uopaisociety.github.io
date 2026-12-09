@@ -48,7 +48,7 @@ try {
         await page.route('https://challenges.cloudflare.com/**', (r) =>
             r.fulfill({
                 contentType: 'text/javascript',
-                body: `window.turnstile={render(selector,opts){window.finishCheck=()=>opts.callback('test')}}`,
+                body: `window.turnstile={render(selector,opts){window.joinId=opts.cData;window.finishCheck=()=>opts.callback('test')}}`,
             }),
         );
         for (const path of ['/', '/join/', '/qr/', '/partnerships/']) {
@@ -91,6 +91,7 @@ try {
             if (path === '/join/') {
                 const url = 'https://chat.whatsapp.com/' + 'A'.repeat(22);
                 let hits = 0;
+                let lastId;
                 let source = 'instagram';
                 await page.route('https://chat.whatsapp.com/**', async (r) => {
                     hits++;
@@ -114,6 +115,10 @@ try {
                     const before = hits;
                     await page.goto(base + '/join/whatsapp/?ref=' + ref, { waitUntil: 'commit' });
                     await page.waitForFunction(() => typeof window.finishCheck === 'function');
+                    const id = await page.evaluate(() => window.joinId);
+                    expect(id).toMatch(/^[a-f0-9-]{36}$/);
+                    if (lastId) expect(id).toBe(lastId);
+                    lastId = id;
                     await expect(page.locator('#join-status')).toHaveText(/We love bots\.\s*Just not in the group chat\./);
                     await expect(page.locator('#spinner')).toBeVisible();
                     await expect(
@@ -139,6 +144,16 @@ try {
                     await expect.poll(() => hits).toBe(before + 2);
                 }
                 await page.screenshot({ path: 'test-results/' + width + '-whatsapp.png' });
+                await page.evaluate(() => localStorage.setItem('society-join', window.joinId + ':1'));
+                await page.reload();
+                await page.waitForFunction(() => window.joinId);
+                expect(await page.evaluate(() => window.joinId)).not.toBe(lastId);
+                await page.addInitScript(() => Object.defineProperty(window, 'localStorage', {
+                    get() { throw new Error('Storage disabled'); },
+                }));
+                await page.reload();
+                await page.waitForFunction(() => window.joinId);
+                expect(await page.evaluate(() => window.joinId)).toMatch(/^[a-f0-9-]{36}$/);
                 await page.route('https://challenges.cloudflare.com/**', (r) => r.abort());
                 await page.reload();
                 await expect(page.locator('#join-status')).toHaveText('Let’s try that again');
