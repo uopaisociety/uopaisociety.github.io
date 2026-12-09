@@ -42,6 +42,14 @@ try {
     }));
     await slow.goto(base + '/join/whatsapp/');
     await slow.waitForFunction(() => !!window.check);
+    const positions = (page) => page.evaluate(() =>
+        ['main img', '#join-status', '#detail'].map(selector =>
+            Math.round(document.querySelector(selector).getBoundingClientRect().top)));
+    await slow.evaluate(() => document.fonts.ready);
+    const initial = await positions(slow);
+    // Turnstile inserts a wrapper before deciding whether it needs interaction.
+    await slow.evaluate(() => document.querySelector('#verify').append(document.createElement('div')));
+    expect(await positions(slow)).toEqual(initial);
     const subtitle = slow.locator('#detail');
     const favicon = await slow.locator('link[rel="icon"]').getAttribute('href');
     expect(favicon).toBe('/brand/favicon.svg');
@@ -57,6 +65,7 @@ try {
     await expect(subtitle).toHaveText(/keep waiting/);
     await expect(alternative).toBeVisible();
     await expect(slow.locator('#email-form')).toBeHidden();
+    expect(await positions(slow)).toEqual(initial);
     await slow.screenshot({path:'test-results/slow-check.png'});
     await alternative.click();
     await expect(slow.locator('#uni-email')).toBeFocused();
@@ -80,13 +89,20 @@ try {
     expect(await slow.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     await slow.reload();
     await slow.waitForFunction(() => !!window.check);
-    await slow.evaluate(() => window.check['before-interactive-callback']());
+    await slow.evaluate(() => {
+        window.check['before-interactive-callback']();
+        const frame = document.createElement('div');
+        frame.style.height = '140px';
+        document.querySelector('#verify').append(frame);
+    });
+    expect(await positions(slow)).toEqual(initial);
     await slow.clock.fastForward(42000);
     await expect(subtitle).toHaveText('Complete the step below to open WhatsApp.');
     await expect(alternative).toBeVisible();
     await slow.clock.fastForward(50000);
     await expect(alternative).toBeHidden();
     await expect(slow.locator('#email-form')).toBeVisible();
+    expect((await positions(slow)).slice(0,2)).toEqual(initial.slice(0,2));
     await slow.goto(base + favicon);
     for (const [colorScheme, color] of [['light','rgb(7, 59, 92)'],['dark','rgb(247, 245, 240)']]) {
         await slow.emulateMedia({colorScheme});
@@ -174,6 +190,8 @@ try {
                     const before = hits;
                     await page.goto(base + '/join/whatsapp/?ref=' + ref, { waitUntil: 'commit' });
                     await page.waitForFunction(() => typeof window.finishCheck === 'function');
+                    await page.evaluate(() => document.fonts.ready);
+                    const checking = await positions(page);
                     const id = await page.evaluate(() => window.joinId);
                     expect(id).toMatch(/^[a-f0-9-]{36}$/);
                     if (lastId) expect(id).toBe(lastId);
@@ -193,6 +211,7 @@ try {
                     await expect.poll(() => hits).toBe(before + 1);
                     await expect(page.locator('#open-app')).toHaveAttribute('href', url);
                     await expect(page.locator('#join-status')).toHaveText('Your invite is ready');
+                    expect((await positions(page)).slice(0,2)).toEqual(checking.slice(0,2));
                     await expect(page.locator('#open-app')).toBeVisible();
                     await expect(page.locator('nav, footer, canvas')).toHaveCount(0);
                     await expect(page.locator('#help')).toBeHidden();
@@ -265,6 +284,8 @@ try {
                 });
                 await page.goto(base+'/join/whatsapp/?mail=1#invite='+'b'.repeat(64));
                 await expect(page.locator('#redeem')).toBeVisible();
+                await expect(page.locator('#join-status')).toBeVisible();
+                await expect(page.locator('#join-status')).toHaveText('Your AI Society invite');
                 expect(page.url()).not.toContain('#invite');
                 expect(claims).toBe(0);
                 await page.locator('#redeem').click();

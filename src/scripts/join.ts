@@ -57,6 +57,7 @@ function emailLanding(token: string) {
     statusText.textContent='Your AI Society invite';
     detail.textContent='Tap below to use your one-time link.';
     redeem.hidden=false;
+    delete document.documentElement.dataset.emailInvite;
     redeem.onclick=async ()=>{
         if (redeem.disabled) return;
         redeem.disabled=true;
@@ -164,8 +165,8 @@ async function verified(token: string) {
     spinner.hidden = false;
     clearTimeout(timer);
     widget.hidden = true;
-    statusText.textContent = 'Almost there…';
-    detail.textContent = 'Getting your WhatsApp invite.';
+    delete widget.dataset.interactive;
+    detail.textContent = 'Almost there… Getting your WhatsApp invite.';
     try {
         const response = await fetch('https://uopaisociety-join.uopaisociety.workers.dev/join', {
             method: 'POST',
@@ -182,8 +183,7 @@ async function verified(token: string) {
             retried = true;
             phase = 'checking';
             widget.hidden = false;
-            statusText.textContent = 'Checking again…';
-            detail.textContent = 'We’ll open WhatsApp as soon as you’re ready.';
+            detail.textContent = 'Checking again… Keep this tab open.';
             timer = window.setTimeout(() => fail('verify'), 90000);
             startProgress();
             (window as any).turnstile.reset(widgetId);
@@ -200,12 +200,12 @@ async function verified(token: string) {
             return fail('offline');
         phase = 'ready';
         openApp.href = data.url;
-        statusText.textContent = 'Opening WhatsApp…';
-        detail.hidden = true;
+        detail.textContent = 'Opening WhatsApp…';
         // Some in-app browsers need a user gesture to launch WhatsApp.
         window.setTimeout(() => {
             spinner.hidden = true;
             statusText.textContent = 'Your invite is ready';
+            detail.hidden = true;
             openApp.hidden = false;
         }, 1800);
         location.assign(data.url);
@@ -244,7 +244,7 @@ script.onload = () => {
                 if (phase !== 'checking') return;
                 stopProgress();
                 spinner.hidden = true;
-                statusText.textContent = 'One quick check before you join';
+                widget.dataset.interactive = '';
                 detail.textContent = 'Complete the step below to open WhatsApp.';
             },
             'error-callback': () => { if (phase === 'checking') fail('verify'); },

@@ -8,8 +8,16 @@ import '../../style.css';
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="referrer" content="strict-origin"/>
   <meta name="theme-color" content="#06283F"/>
+  <script is:inline>
+    // Avoid painting the verification screen while the email invite module loads.
+    if (new URLSearchParams(location.hash.slice(1)).get('invite')) {
+      document.documentElement.dataset.emailInvite = '';
+    }
+  </script>
   <title>Join WhatsApp | University of Portsmouth AI Society</title>
   <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml"/>
+  <link rel="preload" href="/fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin/>
+  <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin/>
   <link rel="stylesheet" href="/fonts/brand.css"/>
 </head>
 <body>
@@ -41,19 +49,23 @@ import '../../style.css';
 </body>
 </html>
 <style>
-  main { min-height:100svh; padding:40px 16px; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+  main { min-height:100svh; padding:max(24px, min(50svh - 166px, 100svh - 518px)) 16px 24px; flex-direction:column; align-items:center; justify-content:flex-start; text-align:center; }
   .primary { justify-content:center; min-width:min(100%,224px); }
-  img { margin-bottom:48px; height:auto; }
-  #spinner { display:block; width:32px; height:32px; margin:0 auto 24px; border:3px solid #f7f5f04d; border-top-color:var(--cream); border-radius:50%; animation:spin .9s linear infinite; }
+  /* Anchor the header independently of the widget, fallback form and retry controls. */
+  img { width:192px; height:58px; object-fit:contain; margin-bottom:88px; }
+  #progress { width:100%; position:relative; }
+  :global(html[data-email-invite]) #progress { visibility:hidden; }
+  #spinner { display:block; position:absolute; inset:-60px 0 auto; width:32px; height:32px; margin:auto; border:3px solid #f7f5f04d; border-top-color:var(--cream); border-radius:50%; animation:spin .9s linear infinite; }
   @keyframes spin { to { transform:rotate(360deg) } }
   @media(prefers-reduced-motion:reduce){ #spinner { animation:none; } }
   #join-status { min-height:0; margin:0; font-size:clamp(1.625rem,5vw,2.5rem); line-height:1.15; font-weight:700; text-wrap:balance; }
-  p { margin:12px auto 0; font-size:1rem; max-width:32ch; text-wrap:balance; }
-  #progress:has(#spinner:not([hidden])) #detail { min-height: 3lh; }
+  @media (max-width:375px) { #join-status { font-size:clamp(1.4rem, 7vw, 1.625rem); } }
+  p { margin:12px auto 0; font-size:1rem; max-width:18rem; text-wrap:balance; }
+  #progress:not(:has(#spinner[hidden])) #detail { min-height: 3lh; }
   #use-email { min-height:44px; margin-top:8px; text-decoration:underline; font-weight:600; }
   #verify { width:100%; }
   #verify:empty { display:none; }
-  #verify:not(:empty), .primary, #help { margin:24px 0 0; }
+  #verify[data-interactive], .primary, #help { margin:24px 0 0; }
   #help, noscript a { display:inline-block; text-decoration:underline; }
   form { width:min(100%,320px); margin-top:22px; text-align:left; }
   label { font-weight:600; }
