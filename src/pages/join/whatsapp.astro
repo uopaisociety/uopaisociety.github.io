@@ -9,7 +9,7 @@ import '../../style.css';
   <meta name="referrer" content="strict-origin"/>
   <meta name="theme-color" content="#06283F"/>
   <title>Join WhatsApp | University of Portsmouth AI Society</title>
-  <link rel="icon" href="/brand/logo-mark.svg"/>
+  <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml"/>
   <link rel="stylesheet" href="/fonts/brand.css"/>
 </head>
 <body>
@@ -48,6 +48,7 @@ import '../../style.css';
   @media(prefers-reduced-motion:reduce){ #spinner { animation:none; } }
   #join-status { min-height:0; margin:0; font-size:clamp(1.625rem,5vw,2.5rem); line-height:1.15; font-weight:700; text-wrap:balance; }
   p { margin:12px auto 0; font-size:1rem; max-width:32ch; text-wrap:balance; }
+  #progress:has(#spinner:not([hidden])) #detail { min-height: 3lh; }
   #verify { width:100%; }
   #verify:empty { display:none; }
   #verify:not(:empty), .primary, #help { margin:24px 0 0; }

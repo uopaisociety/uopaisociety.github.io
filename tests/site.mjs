@@ -34,6 +34,37 @@ if (!remote) await new Promise((done) => server.listen(0, '127.0.0.1', done));
 const base = remote || 'http://127.0.0.1:' + server.address().port;
 const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || undefined });
 try {
+    const slow = await browser.newPage({ viewport: { width: 320, height: 640 } });
+    await slow.clock.install();
+    await slow.route('https://challenges.cloudflare.com/**', r => r.fulfill({
+        contentType: 'text/javascript',
+        body: 'window.turnstile={render(_,opts){window.check=opts;return "mock"}}',
+    }));
+    await slow.goto(base + '/join/whatsapp/');
+    await slow.waitForFunction(() => !!window.check);
+    const subtitle = slow.locator('#detail');
+    const favicon = await slow.locator('link[rel="icon"]').getAttribute('href');
+    expect(favicon).toBe('/brand/favicon.svg');
+    await slow.clock.fastForward(5100);
+    await expect(subtitle).toHaveText(/Still checking/);
+    await slow.clock.fastForward(10000);
+    await expect(subtitle).toHaveText(/longer than usual/);
+    await slow.clock.fastForward(25000);
+    await expect(subtitle).toHaveText(/university email/);
+    expect(await slow.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await slow.reload();
+    await slow.waitForFunction(() => !!window.check);
+    await slow.evaluate(() => window.check['before-interactive-callback']());
+    await slow.clock.fastForward(42000);
+    await expect(subtitle).toHaveText('Complete the step below to open WhatsApp.');
+    await slow.clock.fastForward(50000);
+    await expect(slow.locator('#email-form')).toBeVisible();
+    await slow.goto(base + favicon);
+    for (const [colorScheme, color] of [['light','rgb(7, 59, 92)'],['dark','rgb(247, 245, 240)']]) {
+        await slow.emulateMedia({colorScheme});
+        await expect(slow.locator('svg').first()).toHaveCSS('color', color);
+    }
+    await slow.close();
     for (const [width, height] of [
         [390, 844],
         [1440, 900],

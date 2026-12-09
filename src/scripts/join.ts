@@ -93,8 +93,27 @@ let phase: 'checking' | 'submitting' | 'ready' | 'failed' = 'checking';
 let widgetId: string;
 let retried = false;
 let timer = window.setTimeout(() => fail('verify'), 90000);
+let progressTimers: number[] = [];
+function stopProgress() {
+    for (const id of progressTimers) clearTimeout(id);
+    progressTimers = [];
+}
+function startProgress() {
+    stopProgress();
+    const updates = [
+        [5000, 'Still checking… Thanks for hanging on.'],
+        [15000, 'This is taking a bit longer than usual. Keep this tab open.'],
+        [40000, 'If this times out, you can get an invite by university email.'],
+    ] as const;
+    for (const [delay, message] of updates) {
+        progressTimers.push(window.setTimeout(() => {
+            if (phase === 'checking' && !spinner.hidden) detail.textContent = message;
+        }, delay));
+    }
+}
 function fail(reason: keyof typeof errors) {
     if (phase === 'ready') return;
+    stopProgress();
     phase = 'failed';
     form.hidden = reason !== 'verify';
     clearTimeout(timer);
@@ -107,11 +126,13 @@ function fail(reason: keyof typeof errors) {
 retry.onclick = () => location.reload();
 async function verified(token: string) {
     if (phase !== 'checking') return;
+    stopProgress();
     phase = 'submitting';
     spinner.hidden = false;
     clearTimeout(timer);
     widget.hidden = true;
-    statusText.textContent = 'Getting your invite…';
+    statusText.textContent = 'Almost there…';
+    detail.textContent = 'Getting your WhatsApp invite.';
     try {
         const response = await fetch('https://uopaisociety-join.uopaisociety.workers.dev/join', {
             method: 'POST',
@@ -131,6 +152,7 @@ async function verified(token: string) {
             statusText.textContent = 'Checking again…';
             detail.textContent = 'We’ll open WhatsApp as soon as you’re ready.';
             timer = window.setTimeout(() => fail('verify'), 90000);
+            startProgress();
             (window as any).turnstile.reset(widgetId);
             return;
         }
@@ -186,6 +208,7 @@ script.onload = () => {
             callback: verified,
             'before-interactive-callback': () => {
                 if (phase !== 'checking') return;
+                stopProgress();
                 spinner.hidden = true;
                 statusText.textContent = 'One quick check before you join';
                 detail.textContent = 'Complete the step below to open WhatsApp.';
@@ -201,5 +224,8 @@ script.onload = () => {
     }
 };
 if (receipt) emailLanding(receipt);
-else document.head.appendChild(script);
+else {
+    startProgress();
+    document.head.appendChild(script);
+}
 export {};
