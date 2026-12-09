@@ -150,6 +150,9 @@ try {
                 path + ' overflows at ' + width,
             ).toBeLessThanOrEqual(width);
             if (path === '/') {
+                const machine = await page.locator('.machine').boundingBox();
+                const title = await page.locator('h1 em').boundingBox();
+                expect(machine.x >= title.x + title.width || machine.y >= title.y + title.height).toBe(true);
                 const upsu = 'https://upsu.net/groups/8f8dp/ai-society';
                 await expect(page.locator('main a')).toHaveCount(1);
                 await expect(page.getByRole('link', { name: 'Join for free on UPSU' })).toHaveAttribute('href', upsu);

@@ -23,7 +23,7 @@ const {title,description}=Astro.props;
       <a class="events" href="https://luma.com/uopaisociety">Events <span aria-hidden="true">↗</span></a>
     </header>
     <main>
-      <div aria-hidden="true" class="field"><canvas></canvas></div>
+      <img class="machine" src="/brand/turing-machine.svg" width="1536" height="1024" fetchpriority="high" alt=""/>
       <section class="intro home"><slot /></section>
     </main>
     <footer>
@@ -55,6 +55,5 @@ const {title,description}=Astro.props;
       </a>
     </footer>
   </div>
-  <script>import '../scripts/waves';</script>
 </body>
 </html>
