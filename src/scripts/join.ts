@@ -5,10 +5,14 @@ const ref = new URLSearchParams(location.search).get('ref') || '';
 const source = ['instagram', 'linktree', 'upsu', 'luma', 'qr', 'website'].includes(ref)
     ? ref
     : 'direct';
+const detail = document.querySelector<HTMLElement>('#detail')!;
+const spinner = document.querySelector<HTMLElement>('#spinner')!;
+const help = document.querySelector<HTMLAnchorElement>('#help')!;
+const widget = document.querySelector<HTMLElement>('#verify')!;
 const errors = {
-    busy: 'Too many attempts. Wait a minute and try again.',
-    offline: 'WhatsApp sign-ups are temporarily paused. Try again shortly or email us.',
-    verify: 'The browser check could not finish. Try opening this page in Safari or Chrome.',
+    busy: ['Too many attempts', 'Wait a minute, then try again.'],
+    offline: ['Invite unavailable', 'Try again in a few minutes or email us.'],
+    verify: ['Browser check failed', 'Try opening this page in Safari or Chrome.'],
 };
 let phase: 'checking' | 'submitting' | 'ready' | 'failed' = 'checking';
 const timer = window.setTimeout(() => fail('verify'), 90000);
@@ -16,16 +20,20 @@ function fail(reason: keyof typeof errors) {
     if (phase === 'ready') return;
     phase = 'failed';
     clearTimeout(timer);
-    statusText.textContent = errors[reason];
+    [statusText.textContent, detail.textContent] = errors[reason];
+    spinner.hidden = true;
+    help.hidden = false;
     retry.hidden = false;
-    document.querySelector<HTMLElement>('#verify')!.hidden = true;
+    widget.hidden = true;
 }
 retry.onclick = () => location.reload();
 async function verified(token: string) {
     if (phase !== 'checking') return;
     phase = 'submitting';
+    spinner.hidden = false;
     clearTimeout(timer);
-    statusText.textContent = 'Finding the current WhatsApp invite…';
+    widget.hidden = true;
+    statusText.textContent = 'Getting your invite…';
     try {
         const response = await fetch('https://uopaisociety-join.uopaisociety.workers.dev/join', {
             method: 'POST',
@@ -48,8 +56,14 @@ async function verified(token: string) {
             return fail('offline');
         phase = 'ready';
         openApp.href = data.url;
-        openApp.hidden = false;
-        statusText.textContent = 'If WhatsApp doesn’t open automatically, tap the button below.';
+        statusText.textContent = 'Opening WhatsApp…';
+        detail.hidden = true;
+        // Some in-app browsers need a user gesture to launch WhatsApp.
+        window.setTimeout(() => {
+            spinner.hidden = true;
+            statusText.textContent = 'Your invite is ready';
+            openApp.hidden = false;
+        }, 1800);
         location.assign(data.url);
     } catch {
         fail('offline');
@@ -66,6 +80,11 @@ script.onload = () => {
             appearance: 'interaction-only',
             size: innerWidth < 350 ? 'compact' : 'flexible',
             callback: verified,
+            'before-interactive-callback': () => {
+                if (phase !== 'checking') return;
+                spinner.hidden = true;
+                statusText.textContent = 'Complete the check below';
+            },
             'error-callback': () => fail('verify'),
             'timeout-callback': () => fail('verify'),
             'expired-callback': () => {

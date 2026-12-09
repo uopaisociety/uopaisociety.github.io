@@ -1,17 +1,50 @@
 ---
-import Society from '../../layouts/Society.astro';
+import '../../style.css';
 ---
-<Society title="Join WhatsApp" description="Join the University of Portsmouth AI Society WhatsApp community.">
-  <div class="eyebrow">AI Society community</div>
-  <h1>JOIN ON<br/><em>WHATSAPP.</em></h1>
-  <p id="join-status" role="status" aria-live="polite">Checking your browser to keep spam out. WhatsApp will open automatically.</p>
-  <div id="verify"></div>
-  <div class="actions">
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="referrer" content="strict-origin"/>
+  <meta name="theme-color" content="#06283F"/>
+  <title>Join WhatsApp | University of Portsmouth AI Society</title>
+  <link rel="icon" href="/brand/logo-mark.svg"/>
+  <link rel="stylesheet" href="/fonts/brand.css"/>
+</head>
+<body>
+  <main>
+    <img src="/brand/logo-lockup-uop.svg" width="192" height="58" alt="AI Society, University of Portsmouth"/>
+    <section id="progress" aria-live="polite" aria-atomic="true">
+      <span id="spinner" aria-hidden="true"></span>
+      <h1 id="join-status">Checking your browser…</h1>
+      <p id="detail">WhatsApp will open automatically.</p>
+    </section>
+    <div id="verify"></div>
     <a id="open-app" class="primary" rel="noreferrer" hidden>Open WhatsApp ↗</a>
     <button class="primary" id="retry" hidden>Try again</button>
-    <a class="plain" href="mailto:aisociety@upsu.net?subject=AI%20Society%20WhatsApp%20invite">Email for an invite ↗</a>
-  </div>
-  <div class="alternatives"><a href="/join/">All membership options</a></div>
-  <noscript>Enable JavaScript to verify your browser or email us for an invite.</noscript>
+    <a id="help" href="mailto:aisociety@upsu.net?subject=AI%20Society%20WhatsApp%20invite" hidden>Email for an invite</a>
+    <noscript>
+      <style is:global>#progress { display: none; }</style>
+      <p>Enable JavaScript to open WhatsApp.</p>
+      <a href="mailto:aisociety@upsu.net?subject=AI%20Society%20WhatsApp%20invite">Email for an invite</a>
+    </noscript>
+  </main>
   <script>import '../../scripts/join';</script>
-</Society>
+</body>
+</html>
+<style>
+  main { min-height:100svh; padding:40px 16px; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+  .primary { justify-content:center; min-width:min(100%,224px); }
+  img { margin-bottom:48px; height:auto; }
+  #spinner { display:block; width:32px; height:32px; margin:0 auto 24px; border:3px solid #f7f5f04d; border-top-color:var(--cream); border-radius:50%; animation:spin .9s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg) } }
+  @media(prefers-reduced-motion:reduce){ #spinner { animation:none; } }
+  #join-status { min-height:0; margin:0; font-size:clamp(1.625rem,5vw,2.5rem); line-height:1.15; font-weight:700; text-wrap:balance; }
+  p { margin:12px auto 0; font-size:1rem; max-width:32ch; text-wrap:balance; }
+  #verify { width:100%; }
+  #verify:empty { display:none; }
+  #verify:not(:empty), .primary, #help { margin:24px 0 0; }
+  #help, noscript a { display:inline-block; text-decoration:underline; }
+  noscript a { margin-top:16px; }
+</style>

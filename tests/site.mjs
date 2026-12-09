@@ -48,7 +48,7 @@ try {
         await page.route('https://challenges.cloudflare.com/**', (r) =>
             r.fulfill({
                 contentType: 'text/javascript',
-                body: `window.turnstile={render(selector,opts){const token=document.createElement('input');token.type='hidden';token.name='cf-turnstile-response';token.value='test';document.querySelector(selector).append(token);opts.callback('test')}}`,
+                body: `window.turnstile={render(selector,opts){window.finishCheck=()=>opts.callback('test')}}`,
             }),
         );
         for (const path of ['/', '/join/', '/qr/', '/partnerships/']) {
@@ -113,9 +113,25 @@ try {
                     source = ref === 'untrusted' ? 'direct' : ref;
                     const before = hits;
                     await page.goto(base + '/join/whatsapp/?ref=' + ref, { waitUntil: 'commit' });
+                    await page.waitForFunction(() => typeof window.finishCheck === 'function');
+                    await expect(page.locator('#join-status')).toHaveText('Checking your browser…');
+                    await expect(page.locator('#spinner')).toBeVisible();
+                    await expect(
+                        page.locator('#open-app, #retry, #help').filter({ visible: true }),
+                    ).toHaveCount(0);
+                    if (ref === 'instagram') {
+                        await page.evaluate(() => document.fonts.ready);
+                        await page.screenshot({ path: 'test-results/' + width + '-checking.png' });
+                    }
+                    await page.evaluate(() => {
+                        window.finishCheck();
+                    });
                     await expect.poll(() => hits).toBe(before + 1);
                     await expect(page.locator('#open-app')).toHaveAttribute('href', url);
+                    await expect(page.locator('#join-status')).toHaveText('Your invite is ready');
                     await expect(page.locator('#open-app')).toBeVisible();
+                    await expect(page.locator('nav, footer, canvas')).toHaveCount(0);
+                    await expect(page.locator('#help')).toBeHidden();
                     expect(
                         await page.evaluate(() => document.documentElement.scrollWidth),
                     ).toBeLessThanOrEqual(width);
@@ -125,7 +141,7 @@ try {
                 await page.screenshot({ path: 'test-results/' + width + '-whatsapp.png' });
                 await page.route('https://challenges.cloudflare.com/**', (r) => r.abort());
                 await page.reload();
-                await expect(page.locator('#join-status')).toContainText('could not finish');
+                await expect(page.locator('#join-status')).toHaveText('Browser check failed');
                 await expect(page.locator('#retry')).toBeVisible();
                 await expect(page.locator('#open-app')).toBeHidden();
                 await expect(page.locator('a[href^="mailto:aisociety@upsu.net?"]')).toBeVisible();
