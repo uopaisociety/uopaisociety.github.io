@@ -9,10 +9,82 @@ const detail = document.querySelector<HTMLElement>('#detail')!;
 const spinner = document.querySelector<HTMLElement>('#spinner')!;
 const help = document.querySelector<HTMLAnchorElement>('#help')!;
 const widget = document.querySelector<HTMLElement>('#verify')!;
+const form = document.querySelector<HTMLFormElement>('#email-form')!;
+const input = document.querySelector<HTMLInputElement>('#uni-email')!;
+const redeem = document.querySelector<HTMLButtonElement>('#redeem')!;
+const receipt = new URLSearchParams(location.hash.slice(1)).get('invite');
+const api = 'https://uopaisociety-join.uopaisociety.workers.dev/';
+async function post(path: string, fields: Record<string,string>) {
+    return fetch(api + path, {
+        method:'POST', body:new URLSearchParams(fields), credentials:'omit', redirect:'error',
+        referrerPolicy:'no-referrer', signal:AbortSignal.timeout(30000)
+    });
+}
+form.onsubmit = async event => {
+    event.preventDefault();
+    const email = input.value.trim().toLowerCase();
+    if (!/^[a-z0-9][a-z0-9._-]{0,63}@(myport|port)\.ac\.uk$/.test(email) || email.includes('..') || email.includes('.@')) {
+        detail.textContent='Use your @myport.ac.uk or @port.ac.uk email.';
+        return;
+    }
+    const send = form.querySelector('button')!;
+    if (send.disabled) return;
+    send.disabled=true;
+    detail.textContent='Sending your invite…';
+    try {
+        const response = await post('email',{email});
+        if (response.status===429) {
+            detail.textContent='Please check your inbox or try again later.';
+            return;
+        }
+        if(response.status!==202) throw Error();
+        form.reset();
+        form.hidden=true;
+        retry.hidden=true;
+        statusText.textContent='Check your inbox';
+        detail.textContent='Your link works once and expires in 15 minutes. Check your junk folder too.';
+    } catch {
+        detail.textContent='We couldn’t confirm delivery. Check your inbox or contact the committee.';
+    } finally {send.disabled=false;}
+};
+function emailLanding(token: string) {
+    history.replaceState(null,'',location.pathname);
+    clearTimeout(timer);
+    spinner.hidden=true;
+    statusText.textContent='Your AI Society invite';
+    detail.textContent='Tap below to use your one-time link.';
+    redeem.hidden=false;
+    redeem.onclick=async ()=>{
+        if (redeem.disabled) return;
+        redeem.disabled=true;
+        try {
+            const response=await post('redeem',{token});
+            if (response.status===410) {
+                redeem.hidden=true;
+                fail('verify');
+                statusText.textContent='This link has expired or was already used';
+                detail.textContent='Request a fresh invite below.';
+                return;
+            }
+            if (!response.ok) throw Error();
+            const {url}=await response.json();
+            if(typeof url!=='string'||!/^https:\/\/chat\.whatsapp\.com\/[a-zA-Z0-9_-]{16,40}$/.test(url)) throw Error();
+            redeem.hidden=true;
+            openApp.href=url;
+            openApp.hidden=false;
+            detail.textContent='Opening WhatsApp…';
+            location.assign(url);
+        } catch {
+            detail.textContent='Please try again or contact the committee.';
+            redeem.disabled=false;
+            help.hidden=false;
+        }
+    };
+}
 const errors = {
     busy: ['Let’s give it a minute', 'You can try again shortly.'],
     offline: ['Invite unavailable', 'Try again in a few minutes or email us.'],
-    verify: ['Let’s try that again', 'Try opening this page in Safari or Chrome.'],
+    verify: ['Let’s try that again', 'Try again or get a link by university email.'],
 };
 let phase: 'checking' | 'submitting' | 'ready' | 'failed' = 'checking';
 let widgetId: string;
@@ -21,6 +93,7 @@ let timer = window.setTimeout(() => fail('verify'), 90000);
 function fail(reason: keyof typeof errors) {
     if (phase === 'ready') return;
     phase = 'failed';
+    form.hidden = reason !== 'verify';
     clearTimeout(timer);
     [statusText.textContent, detail.textContent] = errors[reason];
     spinner.hidden = true;
@@ -124,5 +197,6 @@ script.onload = () => {
         fail('verify');
     }
 };
-document.head.appendChild(script);
+if (receipt) emailLanding(receipt);
+else document.head.appendChild(script);
 export {};

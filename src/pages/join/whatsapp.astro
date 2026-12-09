@@ -22,8 +22,14 @@ import '../../style.css';
     </section>
     <div id="verify"></div>
     <a id="open-app" class="primary" rel="noreferrer" hidden>Open WhatsApp ↗</a>
+    <form id="email-form" hidden>
+      <label for="uni-email">University email</label>
+      <input id="uni-email" type="email" autocomplete="email" required maxlength="77" placeholder="UP1234567@myport.ac.uk"/>
+      <button class="primary" type="submit">Email me an invite →</button>
+    </form>
+    <button id="redeem" class="primary" hidden>Open WhatsApp ↗</button>
     <button class="primary" id="retry" hidden>Try again</button>
-    <a id="help" href="mailto:aisociety@upsu.net?subject=AI%20Society%20WhatsApp%20invite" hidden>Email for an invite</a>
+    <a id="help" href="mailto:aisociety@upsu.net?subject=AI%20Society%20WhatsApp%20invite" hidden>Contact the committee</a>
     <noscript>
       <style is:global>#progress { display: none; }</style>
       <p>Enable JavaScript to open WhatsApp.</p>
@@ -46,5 +52,11 @@ import '../../style.css';
   #verify:empty { display:none; }
   #verify:not(:empty), .primary, #help { margin:24px 0 0; }
   #help, noscript a { display:inline-block; text-decoration:underline; }
+  form { width:min(100%,320px); margin-top:22px; text-align:left; }
+  label { font-weight:600; }
+  input { box-sizing:border-box; width:100%; padding:12px; font:inherit; font-size:16px; border-radius:8px; border:1px solid var(--cream); color:#06283f; background:var(--cream); margin-top:6px; }
+  form .primary { width:100%; margin-top:12px; }
+  form:not([hidden]) ~ #retry { background:transparent; color:var(--cream); border:0; text-decoration:underline; margin-top:10px; }
+  button:disabled { opacity:.65; }
   noscript a { margin-top:16px; }
 </style>

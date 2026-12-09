@@ -186,6 +186,31 @@ try {
                 await expect(page.locator('#retry')).toBeVisible();
                 await expect(page.locator('#open-app')).toBeHidden();
                 await expect(page.locator('a[href^="mailto:aisociety@upsu.net?"]')).toBeVisible();
+                const mailApi = endpoint.replace('/join','/email');
+                let mails=0, claims=0;
+                await page.route(mailApi, async r=>{
+                    mails++;
+                    await r.fulfill({status:202,headers:{'Access-Control-Allow-Origin':base},json:{}});
+                });
+                await page.locator('#uni-email').fill('me@example.org');
+                await page.locator('#email-form button').click();
+                await expect(page.locator('#detail')).toContainText('@myport.ac.uk');
+                expect(mails).toBe(0);
+                await page.locator('#uni-email').fill('sample@myport.ac.uk');
+                await page.locator('#email-form button').click();
+                await expect(page.locator('#join-status')).toHaveText('Check your inbox');
+                expect(mails).toBe(1);
+                await page.route(endpoint.replace('/join','/redeem'),async r=>{
+                    claims++;
+                    await r.fulfill({headers:{'Access-Control-Allow-Origin':base},json:{url}});
+                });
+                await page.goto(base+'/join/whatsapp/?mail=1#invite='+'b'.repeat(64));
+                await expect(page.locator('#redeem')).toBeVisible();
+                expect(page.url()).not.toContain('#invite');
+                expect(claims).toBe(0);
+                await page.locator('#redeem').click();
+                await expect(page.locator('#open-app')).toBeVisible();
+                expect(claims).toBe(1);
             }
             if (path === '/qr/') {
                 await page
