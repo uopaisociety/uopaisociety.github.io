@@ -114,7 +114,7 @@ try {
                     const before = hits;
                     await page.goto(base + '/join/whatsapp/?ref=' + ref, { waitUntil: 'commit' });
                     await page.waitForFunction(() => typeof window.finishCheck === 'function');
-                    await expect(page.locator('#join-status')).toHaveText('Checking your browser…');
+                    await expect(page.locator('#join-status')).toHaveText(/We love bots\.\s*Just not in the group chat\./);
                     await expect(page.locator('#spinner')).toBeVisible();
                     await expect(
                         page.locator('#open-app, #retry, #help').filter({ visible: true }),
@@ -141,7 +141,7 @@ try {
                 await page.screenshot({ path: 'test-results/' + width + '-whatsapp.png' });
                 await page.route('https://challenges.cloudflare.com/**', (r) => r.abort());
                 await page.reload();
-                await expect(page.locator('#join-status')).toHaveText('Browser check failed');
+                await expect(page.locator('#join-status')).toHaveText('Let’s try that again');
                 await expect(page.locator('#retry')).toBeVisible();
                 await expect(page.locator('#open-app')).toBeHidden();
                 await expect(page.locator('a[href^="mailto:aisociety@upsu.net?"]')).toBeVisible();

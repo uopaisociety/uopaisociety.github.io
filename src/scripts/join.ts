@@ -10,9 +10,9 @@ const spinner = document.querySelector<HTMLElement>('#spinner')!;
 const help = document.querySelector<HTMLAnchorElement>('#help')!;
 const widget = document.querySelector<HTMLElement>('#verify')!;
 const errors = {
-    busy: ['Too many attempts', 'Wait a minute, then try again.'],
+    busy: ['Let’s give it a minute', 'You can try again shortly.'],
     offline: ['Invite unavailable', 'Try again in a few minutes or email us.'],
-    verify: ['Browser check failed', 'Try opening this page in Safari or Chrome.'],
+    verify: ['Let’s try that again', 'Try opening this page in Safari or Chrome.'],
 };
 let phase: 'checking' | 'submitting' | 'ready' | 'failed' = 'checking';
 const timer = window.setTimeout(() => fail('verify'), 90000);
@@ -83,7 +83,8 @@ script.onload = () => {
             'before-interactive-callback': () => {
                 if (phase !== 'checking') return;
                 spinner.hidden = true;
-                statusText.textContent = 'Complete the check below';
+                statusText.textContent = 'One quick check before you join';
+                detail.textContent = 'Complete the step below to open WhatsApp.';
             },
             'error-callback': () => fail('verify'),
             'timeout-callback': () => fail('verify'),
