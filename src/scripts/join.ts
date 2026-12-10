@@ -106,8 +106,8 @@ function offerEmail() {
     emailOption.hidden = false;
     if (!spinner.hidden) detail.textContent = 'You can keep waiting or use your university email.';
 }
-emailOption.onclick = () => {
-    if (phase !== 'checking') return;
+function showEmail(required: boolean) {
+    if (phase !== 'checking' && phase !== 'submitting') return;
     phase = 'email';
     clearTimeout(timer);
     stopProgress();
@@ -117,10 +117,11 @@ emailOption.onclick = () => {
     statusText.textContent = 'Get your invite by email';
     detail.textContent = 'Use your @myport.ac.uk or @port.ac.uk address.';
     form.hidden = false;
-    retry.hidden = false;
+    retry.hidden = required;
     retry.textContent = 'Go back to the check';
     input.focus();
-};
+}
+emailOption.onclick = () => showEmail(false);
 let progressTimers: number[] = [];
 function stopProgress() {
     for (const id of progressTimers) clearTimeout(id);
@@ -178,6 +179,7 @@ async function verified(token: string) {
         });
         const data = await response.json();
         if (phase !== 'submitting') return;
+        if (data.error === 'email_required') return showEmail(true);
         // A rejected token cannot be reused. Allow one fresh challenge, never a retry loop.
         if (response.status === 403 && data.error === 'verify' && !retried && widgetId) {
             retried = true;
@@ -258,8 +260,12 @@ script.onload = () => {
     }
 };
 if (receipt) emailLanding(receipt);
-else {
+else void (async () => {
+    try {
+        const response=await fetch(api+'mode',{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(3000)});
+        if(response.ok && (await response.json()).emailOnly===true) return showEmail(true);
+    } catch { /* The Worker rechecks the policy before issuing any invite. */ }
     startProgress();
     document.head.appendChild(script);
-}
+})();
 export {};

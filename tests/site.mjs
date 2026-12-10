@@ -54,6 +54,17 @@ try {
         expect(colours).toEqual(inverse ? palette.reverse() : palette);
     };
     const slow = await browser.newPage({ viewport: { width: 320, height: 640 } });
+    const modeUrl='https://uopaisociety-join.uopaisociety.workers.dev/mode';
+    const locked=await browser.newPage();
+    await locked.route(modeUrl,r=>r.fulfill({json:{emailOnly:true}}));
+    let widgetLoads=0;
+    await locked.route('https://challenges.cloudflare.com/**',r=>{widgetLoads++;return r.abort();});
+    await locked.goto(base+'/join/whatsapp/');
+    await expect(locked.locator('#email-form')).toBeVisible();
+    await expect(locked.locator('#retry')).toBeHidden();
+    expect(widgetLoads).toBe(0);
+    await locked.close();
+    await slow.route(modeUrl,r=>r.fulfill({json:{emailOnly:false}}));
     await slow.clock.install();
     await slow.route('https://challenges.cloudflare.com/**', r => r.fulfill({
         contentType: 'text/javascript',
@@ -136,6 +147,7 @@ try {
         [320, 640],
     ]) {
         const page = await browser.newPage({ viewport: { width, height }, hasTouch: width < 760 });
+        await page.route(modeUrl,r=>r.fulfill({json:{emailOnly:false}}));
         const errors = [];
         page.on('pageerror', (e) => errors.push(e.message));
         page.on('response', (r) => {
